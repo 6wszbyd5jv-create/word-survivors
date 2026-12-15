@@ -69,11 +69,13 @@ function loadLS(){let o=null;try{o=JSON.parse(localStorage.getItem('wordsurv_ls1
 let LS=loadLS();
 function saveLS(){try{localStorage.setItem('wordsurv_ls1',JSON.stringify(LS))}catch(e){}}
 function runScore(r){return r.bosses*1000+r.level*50+r.t}
+// best word so far = the better of your saved best and the best of THIS run
+function bestInfo(){const a=LS.bestWord,r=g.run;return r.bestS>(a?a.score:0)?{w:r.bestW,score:r.bestS}:(a||{w:'',score:0})}
 function recordWord(){
- const r=g.run,sc=scoreFor(g.sel,g.words);r.words++;g.lastScore=sc;
+ const r=g.run,sc=scoreFor(g.sel,g.words),prior=bestInfo().score;r.words++;g.lastScore=sc;
  g.words.forEach(w=>{if(w.length>r.longestLen){r.longestLen=w.length;r.longestW=w}});
  if(sc>r.bestS){r.bestS=sc;r.bestW=g.words.join(' + ')}
- if(sc>(LS.bestWord?LS.bestWord.score:0)&&r.words>1)g.fx.push({x:g.x,y:g.y-70,t:1.6,txt:'NEW BEST WORD! '+sc,good:1})}
+ if(sc>prior&&r.words>1)g.fx.push({x:g.x,y:g.y-70,t:1.6,txt:'NEW BEST WORD! '+sc,good:1})}
 function endRun(st){
  state=st;
  const r=g.run,cur={t:Math.floor(g.t),level:g.level,kills:g.kills,bosses:g.bossKills,bigKill:r.bigKill,longestW:r.longestW,longestLen:r.longestLen,bestW:r.bestW,bestS:r.bestS,words:r.words};
@@ -832,8 +834,8 @@ function drawSpell(){
  const left=g.pool.length-typed.length;
  ctx.textAlign='center';ctx.font='15px Georgia';ctx.fillStyle='#bcd';
  ctx.fillText(left===0&&ok?'PERFECT! +25% damage and +20 health':left+' letter'+(left===1?'':'s')+' left unused',W/2,H-110);
- if(ok&&!mr){const sc=scoreFor(typed,words),best=LS.bestWord?LS.bestWord.score:0;ctx.font='bold 15px Georgia';ctx.fillStyle=sc>best?'#fd6':'#9fd';
-  ctx.fillText('Word score '+sc+(sc>best?'  NEW BEST!':'')+(LS.bestWord?'     your best: '+LS.bestWord.w+' = '+best:''),W/2,H-134)}
+ if(ok&&!mr){const sc=scoreFor(typed,words),bi=bestInfo(),best=bi.score;ctx.font='bold 15px Georgia';ctx.fillStyle=sc>best?'#fd6':'#9fd';
+  ctx.fillText('Word score '+sc+(sc>best?'  NEW BEST!':'')+(best?'     best so far: '+bi.w+' = '+best:''),W/2,H-134)}
  ctx.textAlign='left';ctx.font='13px Georgia';
  let y=tileTop()+Math.ceil(g.pool.length/Math.max(1,Math.floor((W-40)/66)))*66+14;
  for(const i of typed){if(y>H-130)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
