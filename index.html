@@ -575,6 +575,9 @@ function update(dt){
  let dead;
  while((dead=g.enemies.filter(e=>e.hp<=0&&!e.done)).length){for(const e of dead){e.done=1;kill(e)}}
  g.enemies=g.enemies.filter(e=>e.hp>0);
+ // Numbers left far behind just vanish (no kill, no gem), so new ones can spawn around you. Bosses never vanish.
+ const farAway=Math.hypot(W,H)/2+700;
+ g.enemies=g.enemies.filter(e=>e.boss||Math.hypot(e.x-g.x,e.y-g.y)<farAway);
  // gems: pulled in by magnet; after 4 seconds they fly to you from anywhere nearby
  for(const p of g.pickups){p.t+=dt;if(Math.hypot(p.x-g.x,p.y-g.y)<30){p.got=1;collectPickup(p)}}
  g.pickups=g.pickups.filter(p=>!p.got);
