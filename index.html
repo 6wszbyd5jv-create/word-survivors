@@ -240,6 +240,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='Enter'){if(mergeReady())mergeTyped();else confirmWord()}
   else if(e.key==='Escape')keepOld();
   else if(e.key==='Tab')mergeDoubles();
+  else if(e.key==='?'||e.key==='/')hint();
   e.preventDefault();
  }
  else if(state==='play'){if(k==='p'||e.key==='Escape')paused=!paused;else if(k==='m')muted=!muted}
@@ -263,7 +264,7 @@ cv.addEventListener('pointerdown',e=>{
   if(mergeMode&&i>=0){mergeLetter(g.pool[i].ch);return}
   if(i>=0){const at=typed.indexOf(i);if(at>=0){typed.splice(at,1);splits=[]}else typed.push(i);return}
   const b=btns().findIndex(r=>inR(r,px,py));
-  if(b===0){if(mergeReady())mergeTyped();else confirmWord()}else if(b===1)backSpace();else if(b===2)keepOld();else if(b===3)mergeDoubles();else if(b===4)addSpace();
+  if(b===0){if(mergeReady())mergeTyped();else confirmWord()}else if(b===1)backSpace();else if(b===2)keepOld();else if(b===3)hint();else if(b===4)mergeDoubles();else if(b===5)addSpace();
   return}
  if(state==='stats'){state=statsBack;return}
  if(state==='dead'){if(inR({x:W/2-110,y:H-52,w:220,h:34},px,py))openStats();else reset();return}
@@ -321,8 +322,20 @@ function analyseWords(words,lazy){
  if(sts.every(x=>x==='ok'))return {words,state:'ok'};
  if(stable)words.forEach((x,i)=>{if(sts[i]==='wait')ensureDef(x)});
  return {words,state:'wait'}}
-function mergeReady(){return typed.length===2&&g.pool[typed[0]].ch===g.pool[typed[1]].ch}
-function mergeDoubles(){if(mergeReady()){mergeTyped();return}hint()}
+function mergeReady(){return false}   // typing two matching letters no longer merges: use the Merge button
+// MERGE: press the Merge button (or Tab), then pick the ONE letter you want to merge.
+function mergeDoubles(){
+ if(mergeMode){mergeMode=false;msg='';return}
+ if(!hasDoubles()){msg='You have no double letters to merge.';return}
+ mergeMode=true;msg='Click the letter you want to merge (or type it). Esc cancels.'}
+function mergeLetter(ch){
+ const idx=g.pool.map((t,i)=>t.ch===ch?i:-1).filter(i=>i>=0);
+ if(idx.length<2){msg='You only have one '+ch+'. Pick a letter that is doubled.';return}
+ const a=g.pool[idx[0]],b=g.pool[idx[1]],keep=new Set(g.sel.map(i=>g.pool[i]));
+ a.lvl=Math.min(MAXLVL,a.lvl+b.lvl);a.isNew=true;if(keep.has(b))keep.add(a);
+ g.pool=g.pool.filter(t=>t!==b);
+ g.sel=g.pool.map((t,i)=>keep.has(t)?i:-1).filter(i=>i>=0);
+ mergeMode=false;loadOld();msg='Merged two '+ch+' into one level '+a.lvl+' letter.'}
 // Hint: finds the longest word your tray can spell and types it for you (you still press Enter).
 function bestWord(){
  const cnt={};g.pool.forEach(t=>cnt[t.ch]=(cnt[t.ch]||0)+1);let best='';
@@ -351,8 +364,8 @@ function tileRect(i){const sz=56,gap=10,per=Math.max(1,Math.floor((W-40)/(sz+gap
  const row=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-row*per),x0=(W-(inRow*(sz+gap)-gap))/2;
  return {x:x0+col*(sz+gap),y:tileTop()+row*(sz+gap),w:sz,h:sz}}
 function tileAt(px,py){for(let i=0;i<g.pool.length;i++)if(inR(tileRect(i),px,py))return i;return -1}
-function btns(){const y=H-70,w=Math.min(124,(W-60)/5),gap=8,x0=W/2-(w*5+gap*4)/2;
- return [0,1,2,3,4].map(i=>({x:x0+i*(w+gap),y,w,h:44}))}
+function btns(){const y=H-70,w=Math.min(116,(W-60)/6),gap=7,x0=W/2-(w*6+gap*5)/2;
+ return [0,1,2,3,4,5].map(i=>({x:x0+i*(w+gap),y,w,h:44}))}
 function confirmWord(){
  const w=wordStr(typed);
  if(g.starter&&typed.length!==3){msg='Your starter word uses all 3 letters';return}
@@ -797,7 +810,7 @@ function drawSpell(){
  ctx.font='bold 22px Georgia';
  ctx.fillText(g.starter?'Spell your starter word. Use all 3 letters!':'Spell a word. Use all your letters for a PERFECT bonus!',W/2,30);
  ctx.font='14px Georgia';ctx.fillStyle=hasDoubles()?'#fd6':'#889';
- ctx.fillText(hasDoubles()?'SPACE starts a new stacked word. You have doubles: type just those two letters to merge.':'SPACE starts a new stacked word. Type two matching letters to merge them.',W/2,58);
+ ctx.fillText(hasDoubles()?'SPACE starts a new stacked word. You have doubles: press Merge, then pick the letter to merge.':'SPACE starts a new stacked word. Merge joins two of the same letter.',W/2,58);
  const mr=mergeReady();
  const w=wordStr(typed);
  const tw=typedWords();
@@ -826,9 +839,10 @@ function drawSpell(){
  for(const i of typed){if(y>H-130)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
  ctx.textAlign='center';
  if(msg){ctx.fillStyle='#f88';ctx.font='16px Georgia';ctx.fillText(msg,W/2,H-90)}
- ['Confirm (Enter)','Undo (Back)','Keep old (Esc)','Hint','New word (Space)'].forEach((l,i)=>{const r=btns()[i];
-  const hot=i===3&&g.hints>0;
-  if(i===3)l='Hint x'+g.hints+' (Tab)';
+ ['Confirm (Enter)','Undo (Back)','Keep old (Esc)','Hint','Merge','New word (Space)'].forEach((l,i)=>{const r=btns()[i];
+  const hot=(i===3&&g.hints>0)||(i===4&&(hasDoubles()||mergeMode));
+  if(i===3)l='Hint x'+g.hints+' (?)';
+  if(i===4)l=mergeMode?'Cancel merge':'Merge (Tab)';
   if(i===0&&mergeReady())l='Merge (Enter)';
   ctx.fillStyle=hot?'#5a4a1a':'#2e2e55';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle=hot?'#fd6':'#8cf';ctx.strokeRect(r.x,r.y,r.w,r.h);
   ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2)});
