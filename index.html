@@ -404,7 +404,7 @@ function spawnEnemy(dd){
  let v=Math.min(1000,1+Math.floor(Math.pow(Math.random(),.8)*top));
  if(v>=10&&Math.random()<.35)v=Math.round(v/10)*10;   // more round numbers, so you meet the special ones
  if(v>=70&&Math.random()<.12){const m=Math.random()<.5?70:90;v=Math.min(1000,Math.max(m,Math.round(v/m)*m))}  // boost rare divisors 7 and 9
- const e={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp:baseHp(v),sp:58+Math.random()*25-v*2,oh:0};
+ const e={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp:baseHp(v),sp:Math.max(42,68-Math.min(v,50)*.5)+Math.random()*22,oh:0};
  const r=Math.random();
  if(g.t>30&&r<.15){e.v=Math.min(v,3);e.hp=e.v*1.1;e.sp*=1.8;e.kind='run'}        // fast, weak runners
  else if(g.t>60&&r<.25){e.v=Math.max(v,6);e.hp=baseHp(e.v)*1.2;e.sp*=.65;e.kind='tank'}  // slow, tough tanks
