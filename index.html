@@ -60,8 +60,27 @@ addEventListener('blur',()=>{if(state==='play')paused=true});
 // ---------- Records that are saved on your computer ----------
 const PTS={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};   // Scrabble points
 // A word's score: letter points x letter level, more for long words, perfect words, palindromes and stacked words.
+// Words read DOWN a column (stacked words are left-justified) count twice: for powers and for score.
+function verticalWords(idxs,cuts){
+ if(typeof WORDS==='undefined'||cuts.length<2||cuts.reduce((a,b)=>a+b,0)!==idxs.length)return [];
+ const rows=[];let k=0;cuts.forEach(l=>{rows.push(idxs.slice(k,k+l));k+=l});
+ const res=[],maxC=Math.max(...cuts);
+ for(let c=0;c<maxC;c++){
+  let r=0;
+  while(r<rows.length){
+   if(rows[r].length<=c){r++;continue}
+   let r2=r;while(r2+1<rows.length&&rows[r2+1].length>c)r2++;
+   const run=[];for(let q=r;q<=r2;q++)run.push(rows[q][c]);
+   let best=null;   // the longest real word of 3+ letters inside this column run
+   for(let a=0;a<run.length;a++)for(let b=a+3;b<=run.length;b++){
+    const w=run.slice(a,b).map(i=>g.pool[i].ch).join('');
+    if(WORDS.has(w.toLowerCase())&&(!best||w.length>best.word.length))best={word:w,tiles:run.slice(a,b)}}
+   if(best)res.push(best);
+   r=r2+1}}
+ return res}
 function scoreFor(idxs,words){
  let base=0;idxs.forEach(i=>{const t=g.pool[i];base+=PTS[t.ch]*t.lvl});
+ verticalWords(idxs,words.map(x=>x.length)).forEach(v=>v.tiles.forEach(i=>{base+=PTS[g.pool[i].ch]*g.pool[i].lvl}));
  const perfect=idxs.length===g.pool.length&&g.pool.length>=2,pal=words.length===1&&words[0].length>=3&&words[0]===words[0].split('').reverse().join('');
  return Math.round(base*5*(1+.15*Math.max(0,idxs.length-3))*(perfect?1.25:1)*(pal?1.15:1)*(words.length>1?1.1:1))}
 function loadLS(){let o=null;try{o=JSON.parse(localStorage.getItem('wordsurv_ls1'))}catch(e){}
@@ -120,6 +139,10 @@ function wordStr(idx){return idx.map(i=>g.pool[i].ch).join('')}
 function recompute(first){
  const old=s.maxHp;s={...BASE};
  g.sel.forEach(i=>{const t=g.pool[i];LETTERS[t.ch].f(s,t.lvl)});
+ // VERTICAL WORDS: stacked words are left-justified; any word read down a column gets its letters' powers a second time
+ g.vert=verticalWords(g.sel,g.cuts||[]);g.vertObj=new Set();
+ g.vert.forEach(v=>v.tiles.forEach(i=>g.vertObj.add(g.pool[i])));
+ g.vertObj.forEach(t=>LETTERS[t.ch].f(s,t.lvl));
  g.perfect=g.sel.length===g.pool.length&&g.pool.length>=2;
  s.dmg*=1+.2*(g.level-1);s.rate*=1+.07*(g.level-1);
  if(g.perfect)s.dmg*=1.25;
@@ -361,7 +384,10 @@ function mergeTyped(){
  msg='Merged! '+a.ch+' is now level '+a.lvl+' and is back in your tray.';loadOld();
 }
 function hasDoubles(){return new Set(g.pool.map(t=>t.ch)).size<g.pool.length}
-function tileTop(){return Math.max(220,H*.34)}
+function tileTop(){   // leave room for stacked words and their meanings
+ const nl=state==='spell'?typedWords().length:1;let base=Math.max(220,H*.34);
+ if(nl>1){const fz=nl===2?36:nl===3?28:22;base=Math.max(base,84+nl*fz*1.05+nl*15+30)}
+ return base}
 function tileRect(i){const sz=56,gap=10,per=Math.max(1,Math.floor((W-40)/(sz+gap))),n=g.pool.length;
  const row=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-row*per),x0=(W-(inRow*(sz+gap)-gap))/2;
  return {x:x0+col*(sz+gap),y:tileTop()+row*(sz+gap),w:sz,h:sz}}
@@ -595,16 +621,19 @@ function update(dt){
 // ---------- Drawing ----------
 function heroWord(cx,cy,fs){
  const all=g.sel.map(i=>g.pool[i]),cuts=(g.cuts&&g.cuts.length?g.cuts:[all.length]),nl=cuts.length;
- const f2=nl>1?fs*.8:fs,lh=f2*.95;let k=0,widest=0;
+ const f2=nl===1?fs:fs*(nl===2?.8:nl===3?.68:.58),lh=f2*1.05;let k=0,widest=0;
  ctx.font=`bold ${f2}px Georgia`;ctx.textBaseline='middle';ctx.textAlign='left';
- cuts.forEach((len,li)=>{   // each word on its own line, stacked
+ let widest0=0,kk=0;cuts.forEach(len=>{let tw=0;all.slice(kk,kk+len).forEach(t=>tw+=ctx.measureText(t.ch).width+2);widest0=Math.max(widest0,tw);kk+=len});
+ cuts.forEach((len,li)=>{   // each word on its own line, stacked and left-justified
   const word=all.slice(k,k+len);k+=len;
   const ws=word.map(t=>ctx.measureText(t.ch).width+2),tot=ws.reduce((a,b)=>a+b,0);widest=Math.max(widest,tot);
-  const off=nl>1?(li%2?f2*.25:-f2*.25):0;let x=cx-tot/2+off;const y=cy-(nl-1)*lh/2+li*lh;
+  let x=cx-widest0/2;const y=cy-(nl-1)*lh/2+li*lh;
   word.forEach((t,i)=>{
    ctx.lineJoin='round';ctx.lineWidth=has('T')?4+(s.maxHp-100)/20:4;ctx.strokeStyle=has('T')?'#6b4a1c':'#2a2a2a';ctx.strokeText(t.ch,x,y);
    ctx.shadowColor=LETTERS[t.ch].c;ctx.shadowBlur=6;
-   ctx.fillStyle=g.hurt>0?'#ff6b6b':LETTERS[t.ch].c;ctx.fillText(t.ch,x,y);x+=ws[i]})});
+   ctx.fillStyle=g.hurt>0?'#ff6b6b':LETTERS[t.ch].c;ctx.fillText(t.ch,x,y);
+   if(g.vertObj&&g.vertObj.has(t)){ctx.shadowBlur=0;ctx.fillStyle='#ffd34a';ctx.fillRect(x,y+f2*.45,ws[i]-3,3)}   // gold line under letters that are part of a vertical word
+   x+=ws[i]})});
  ctx.shadowBlur=0;ctx.textAlign='center';return widest}
 const SMUDGE=Array.from({length:14},()=>({x:Math.random(),y:Math.random(),w:60+Math.random()*160,h:20+Math.random()*50,r:Math.random()*3,a:.015+Math.random()*.03}));
 const grain=document.createElement('canvas');grain.width=grain.height=200;
@@ -710,7 +739,7 @@ function draw(){
  ctx.fillStyle='#5c5';ctx.fillRect(cx-bw/2,cy+34,bw*g.hp/s.maxHp,6);
  const vg=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.45,cx,cy,Math.hypot(W,H)*.6);vg.addColorStop(0,'rgba(70,45,10,0)');vg.addColorStop(1,'rgba(70,45,10,.3)');ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);   // soft darker page edges
  ctx.fillStyle='#000b';ctx.fillRect(0,0,W,38);ctx.fillStyle='#37c8d8';ctx.fillRect(0,0,W*g.xp/g.need,14);   // top strip: xp bar + stats
- ctx.fillStyle='#000a';ctx.fillRect(4,42,Math.min(W-8,330),g.sel.length*16+10);
+ ctx.fillStyle='#000a';ctx.fillRect(4,42,Math.min(W-8,330),g.sel.length*16+10+(g.vert&&g.vert.length?18:0));
  ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.textAlign='left';
  ctx.fillText('Level '+g.level+'   Kills '+g.kills+'   Hints '+g.hints+'   Rerolls '+g.rerolls+(g.perfect?'   PERFECT WORD +25% dmg':'')+(g.pal?'   PALINDROME +15% dmg':''),10,30);
  ctx.textAlign='right';const nextIn=Math.max(0,Math.ceil(g.nextBoss-g.t)),alive=g.enemies.filter(e=>e.boss).length;
@@ -721,7 +750,8 @@ function draw(){
   ctx.fillStyle=g.bossKills>b.bosses?'#fd6':'#bcd';ctx.fillText('Bosses '+g.bossKills+'  /  best '+b.bosses,W-10,74);
   ctx.fillStyle='#bcd';ctx.fillText('Level '+g.level+'  /  best '+b.level,W-10,90);ctx.textAlign='left'}
  ctx.textAlign='left';ctx.font='12px Georgia';
- let y=50;for(const i of g.sel){const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+'  '+LETTERS[t.ch].desc,10,y);y+=16}
+ let y=50;for(const i of g.sel){const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+(g.vertObj&&g.vertObj.has(t)?' x2':'')+' lvl '+t.lvl+'  '+LETTERS[t.ch].desc,10,y);y+=16}
+ if(g.vert&&g.vert.length){ctx.fillStyle='#8cf';ctx.fillText('Vertical: '+g.vert.map(v=>v.word).join(', ')+'  (gold lines, power x2)',10,y)}
  if(g.words.length){ctx.fillStyle='#444';ctx.font='italic 13px Georgia';ctx.textAlign='center';
   g.words.forEach((wd,li)=>{ensureDef(wd);fit1(wd.toLowerCase()+' - '+defOf(wd),W/2,H-24-(g.words.length-1-li)*17,Math.min(W-30,700))})}
  if(touch){ring(touch.sx,touch.sy,40,'#fff',1,.3);ring(touch.x,touch.y,14,'#fff',1,.3)}
@@ -823,25 +853,29 @@ function drawSpell(){
  const st=res.state,ok=st==='ok',words=res.words,nl=words.length;
  ctx.fillStyle=mr?'#fd6':!w?'#667':ok?'#8f8':st==='wait'?'#fd6':'#f88';
  if(mr||!w){ctx.font='bold 52px Georgia';ctx.fillText(mr?'Merge?':'type here...',W/2,105)}
- else{const fz=nl===1?52:nl===2?38:30,lh=fz*.95,y0=105-(nl-1)*lh/2+(nl>1?2:0);ctx.font=`bold ${fz}px Georgia`;
-  words.forEach((wd,li)=>ctx.fillText(wd||'_',W/2+(nl>1?(li%2?fz*.28:-fz*.28):0),y0+li*lh))}   // several words are stacked
+ else{const fz=nl===1?52:nl===2?36:nl===3?28:22,lh=fz*1.05,y0=nl===1?105:82+fz/2;ctx.font=`bold ${fz}px Georgia`;
+  const ww=Math.max(...words.map(x=>ctx.measureText(x||'_').width));ctx.textAlign='left';   // stacked words are left-justified
+  words.forEach((wd,li)=>ctx.fillText(wd||'_',W/2-ww/2,y0+li*lh));ctx.textAlign='center'}
  if(mr){const a=g.pool[typed[0]],b=g.pool[typed[1]];ctx.font='16px Georgia';ctx.fillStyle='#fd6';
   ctx.fillText(a.ch+' lvl '+a.lvl+' + '+b.ch+' lvl '+b.lvl+' = '+a.ch+' lvl '+Math.min(MAXLVL,a.lvl+b.lvl)+'.  Press Enter to merge.',W/2,148)}
  ctx.textAlign='center';
  if(ok){ctx.fillStyle='#bcd';
   if(nl===1){ctx.font='italic 14px Georgia';wrap(defOf(words[0]),W/2,152,Math.min(W-30,640),18,3)}
-  else{ctx.font='italic 13px Georgia';words.forEach((wd,li)=>fit1(wd.toLowerCase()+' - '+defOf(wd),W/2,158+li*17,Math.min(W-30,700)))}}
- if(st==='wait'){ctx.font='14px Georgia';ctx.fillStyle='#fd6';ctx.fillText('Checking the dictionary...',W/2,164)}
- if(st==='bad'){ctx.font='14px Georgia';ctx.fillStyle='#f88';ctx.fillText(w.length<2?'':'Not all real words. Press Space between words to stack them.',W/2,164)}
+  else{ctx.font='italic 12px Georgia';const dy=82+nl*(nl===2?36:nl===3?28:22)*1.05+14;words.forEach((wd,li)=>fit1(wd.toLowerCase()+' - '+defOf(wd),W/2,dy+li*15,Math.min(W-30,700)))}}
+ if(st==='wait'){ctx.font='14px Georgia';ctx.fillStyle='#fd6';ctx.fillText('Checking the dictionary...',W/2,(nl===1?164:82+nl*(nl===2?36:nl===3?28:22)*1.05+14))}
+ if(st==='bad'){ctx.font='14px Georgia';ctx.fillStyle='#f88';ctx.fillText(w.length<2?'':'Not all real words. Press Space between words to stack them.',W/2,(nl===1?164:82+nl*(nl===2?36:nl===3?28:22)*1.05+14))}
  g.pool.forEach((t,i)=>tile(i,tileRect(i)));
  const left=g.pool.length-typed.length;
  ctx.textAlign='center';ctx.font='15px Georgia';ctx.fillStyle='#bcd';
  ctx.fillText(left===0&&ok?'PERFECT! +25% damage and +20 health':left+' letter'+(left===1?'':'s')+' left unused',W/2,H-110);
  if(ok&&!mr){const sc=scoreFor(typed,words),bi=bestInfo(),best=bi.score;ctx.font='bold 15px Georgia';ctx.fillStyle=sc>best?'#fd6':'#9fd';
   ctx.fillText('Word score '+sc+(sc>best?'  NEW BEST!':'')+(best?'     best so far: '+bi.w+' = '+best:''),W/2,H-134)}
+ if(ok&&!mr&&words.length>1){const vw=verticalWords(typed,words.map(x=>x.length));
+  ctx.font='bold 14px Georgia';ctx.fillStyle=vw.length?'#8cf':'#6b8';
+  ctx.fillText(vw.length?'Vertical words: '+vw.map(v=>v.word).join(', ')+'  (their letters count double)':'Stack words so a column spells a word going down for a bonus',W/2,H-156)}
  ctx.textAlign='left';ctx.font='13px Georgia';
  let y=tileTop()+Math.ceil(g.pool.length/Math.max(1,Math.floor((W-40)/66)))*66+14;
- for(const i of typed){if(y>H-130)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
+ for(const i of typed){if(y>H-176)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
  ctx.textAlign='center';
  if(msg){ctx.fillStyle='#f88';ctx.font='16px Georgia';ctx.fillText(msg,W/2,H-90)}
  ['Confirm (Enter)','Undo (Back)','Keep old (Esc)','Hint','Merge','New word (Space)'].forEach((l,i)=>{const r=btns()[i];
