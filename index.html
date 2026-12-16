@@ -259,11 +259,13 @@ addEventListener('keydown',e=>{
    if(/^[a-z]$/.test(k))mergeLetter(k.toUpperCase());
    else if(e.key==='Escape'||e.key==='Tab'){mergeMode=false;msg=''}
   }
-  else if(/^[a-z]$/.test(k)&&!e.ctrlKey&&!e.metaKey){const i=g.pool.findIndex((t,j)=>t.ch===k.toUpperCase()&&!typed.includes(j));if(i>=0)typed.push(i)}
-  else if(e.key==='Backspace')backSpace();
-  else if(e.key===' ')addSpace();
+  else if(/^[a-z]$/.test(k)&&!e.ctrlKey&&!e.metaKey){const i=g.pool.findIndex((t,j)=>t.ch===k.toUpperCase()&&!typed.includes(j));if(i>=0){if(getSel()!==null)editInsert(i);else typed.push(i)}}
+  else if(e.key==='Backspace'){if(getSel()!==null)editBackspace();else backSpace()}
+  else if(e.key==='Delete')deleteSel();
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown')moveSel(e.key==='ArrowUp'?-1:1);
+  else if(e.key===' '){selW=null;addSpace()}
   else if(e.key==='Enter'){if(mergeReady())mergeTyped();else confirmWord()}
-  else if(e.key==='Escape')keepOld();
+  else if(e.key==='Escape'){if(getSel()!==null){selW=null;msg=''}else keepOld()}
   else if(e.key==='Tab')mergeDoubles();
   else if(e.key==='?'||e.key==='/')hint();
   e.preventDefault();
@@ -288,10 +290,10 @@ cv.addEventListener('pointerdown',e=>{
   const i=tileAt(px,py);
   if(mergeMode&&i>=0){mergeLetter(g.pool[i].ch);return}
   if(i<0&&!mergeMode){const rw=spellRows.findIndex(r=>inR(r,px,py));   // grab a stacked word to drag it
-   if(rw>=0&&typedWords().length>1&&typedWords().every(x=>x)){dragW={li:rw,y:py};return}}
-  if(i>=0){const at=typed.indexOf(i);if(at>=0){typed.splice(at,1);splits=[]}else typed.push(i);return}
+   if(rw>=0&&typedWords().every(x=>x)){dragW={li:rw,y:py,sy:py};return}}
+  if(i>=0){const at=typed.indexOf(i);if(at>=0){typed.splice(at,1);splits=[];selW=null}else if(getSel()!==null)editInsert(i);else typed.push(i);return}
   const b=btns().findIndex(r=>inR(r,px,py));
-  if(b===0){if(mergeReady())mergeTyped();else confirmWord()}else if(b===1)backSpace();else if(b===2)keepOld();else if(b===3)hint();else if(b===4)mergeDoubles();else if(b===5)addSpace();
+  if(b===0){if(mergeReady())mergeTyped();else confirmWord()}else if(b===1)backSpace();else if(b===2)keepOld();else if(b===3)hint();else if(b===4)mergeDoubles();else if(b===5){selW=null;addSpace()}else if(b===6)deleteSel();
   return}
  if(state==='stats'){state=statsBack;return}
  if(state==='dead'){if(inR({x:W/2-110,y:H-52,w:220,h:34},px,py))openStats();else reset();return}
@@ -307,14 +309,33 @@ function typedSegments(){
  cuts.push(typed.length);
  for(let i=0;i<cuts.length-1;i++)segs.push(typed.slice(cuts[i],cuts[i+1]));
  return segs}
+// SELECT a word: click it. Then Delete (or the Delete word button) removes just that word. Up/Down moves the selection.
+let selW=null,selRef=null;
+function getSel(){if(selRef!==typed){selW=null;selRef=typed}return selW}
+function selectWord(i){getSel();selW=(i===null||i===selW)?null:i;
+ msg=selW===null?'':'Word selected: type to add letters, Backspace removes its last letter, Delete removes the whole word, Esc when done.'}
+function setSegs(segs,sel){typed=[].concat(...segs);splitRef=typed;splits=[];let c=0;segs.slice(0,-1).forEach(s2=>{c+=s2.length;splits.push(c)});selRef=typed;selW=sel}
+// EDIT the selected word: letters you type go into it, Backspace takes letters off its end
+function editInsert(tileIdx){const i=getSel();if(i===null)return;const segs=typedSegments();if(i>=segs.length)return;segs[i].push(tileIdx);setSegs(segs,i)}
+function editBackspace(){const i=getSel();if(i===null)return;const segs=typedSegments();if(i>=segs.length)return;
+ segs[i].pop();if(!segs[i].length){segs.splice(i,1);setSegs(segs,segs.length?Math.min(i,segs.length-1):null)}else setSegs(segs,i)}
+function moveSel(d){const n=typedSegments().length;if(!n)return;let i=getSel();i=i===null?(d>0?0:n-1):Math.max(0,Math.min(n-1,i+d));selW=i;selRef=typed}
+function deleteSel(){
+ const i=getSel();if(i===null){msg='Click a word first, then press Delete.';return}
+ const segs=typedSegments();if(i>=segs.length)return;
+ const gone=segs.splice(i,1)[0];
+ typed=[].concat(...segs);splitRef=typed;splits=[];let c=0;segs.slice(0,-1).forEach(s2=>{c+=s2.length;splits.push(c)});
+ selRef=typed;selW=segs.length?Math.min(i,segs.length-1):null;
+ msg='Word deleted ('+gone.length+' letters are back in your tray).'}
 function finishDrag(){
  const d=dragW;dragW=null;if(!d||!spellLay||state!=='spell')return;
+ if(Math.abs(d.y-d.sy)<8){selectWord(d.li);return}   // a click, not a drag: select the word
  const segs=typedSegments();if(segs.length<2||d.li>=segs.length)return;
  const target=Math.max(0,Math.min(segs.length-1,Math.round((d.y-spellLay.y0)/spellLay.lh)));
  if(target===d.li)return;
  const moved=segs.splice(d.li,1)[0];segs.splice(target,0,moved);
  typed=[].concat(...segs);splitRef=typed;splits=[];let c=0;segs.slice(0,-1).forEach(s2=>{c+=s2.length;splits.push(c)});
- msg='Words reordered.'}
+ selRef=typed;selW=target;msg='Words reordered.'}
 function inR(r,x,y){return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h}
 
 // ---------- Level up: pick 1 of 3 letters, then spell ----------
@@ -410,8 +431,8 @@ function tileRect(i){const sz=56,gap=10,per=Math.max(1,Math.floor((W-40)/(sz+gap
  const row=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-row*per),x0=(W-(inRow*(sz+gap)-gap))/2;
  return {x:x0+col*(sz+gap),y:tileTop()+row*(sz+gap),w:sz,h:sz}}
 function tileAt(px,py){for(let i=0;i<g.pool.length;i++)if(inR(tileRect(i),px,py))return i;return -1}
-function btns(){const y=H-70,w=Math.min(116,(W-60)/6),gap=7,x0=W/2-(w*6+gap*5)/2;
- return [0,1,2,3,4,5].map(i=>({x:x0+i*(w+gap),y,w,h:44}))}
+function btns(){const y=H-70,w=Math.min(104,(W-60)/7),gap=6,x0=W/2-(w*7+gap*6)/2;
+ return [0,1,2,3,4,5,6].map(i=>({x:x0+i*(w+gap),y,w,h:44}))}
 function confirmWord(){
  const w=wordStr(typed);
  if(g.starter&&typed.length!==3){msg='Your starter word uses all 3 letters';return}
@@ -850,7 +871,7 @@ function drawStart(){
  ctx.textAlign='center';ctx.textBaseline='middle';
  ['Start (Enter)','Undo (Back)'].forEach((l,i)=>{const r=btns()[i];
   ctx.fillStyle=i===0&&ok?'#2a5a2a':'#2e2e55';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle='#8cf';ctx.strokeRect(r.x,r.y,r.w,r.h);
-  ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2)});
+  ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2);ctx.globalAlpha=1});
  {const b={x:W-130,y:16,w:112,h:30};tileBox(b.x,b.y,b.w,b.h,1,null);ctx.fillStyle='#3a2a10';ctx.font='bold 13px Georgia';ctx.textAlign='center';ctx.fillText('Records (Tab)',b.x+b.w/2,b.y+b.h/2);
   if(LS.runs>0&&LS.bestRun){const b2=LS.bestRun;ctx.fillStyle='#fd6';ctx.font='bold 15px Georgia';ctx.fillText('YOUR BESTS TO BEAT',W/2,H-318);ctx.font='14px Georgia';ctx.fillStyle='#bcd';
    ctx.fillText('Best run: '+fmtT(b2.t)+', '+b2.bosses+' bosses, level '+b2.level,W/2,H-296);
@@ -874,7 +895,9 @@ function drawSpell(){
  if(mr||!w){ctx.font='bold 52px Georgia';ctx.fillText(mr?'Merge?':'type here...',W/2,105)}
  else{const fz=nl===1?52:nl===2?36:nl===3?28:22,lh=fz*1.05,y0=nl===1?105:82+fz/2;ctx.font=`bold ${fz}px Georgia`;
   const ww=Math.max(...words.map(x=>ctx.measureText(x||'_').width));ctx.textAlign='left';   // stacked words are left-justified
-  spellLay=nl>1?{y0,lh}:null;spellRows=nl>1?words.map((wd,li)=>({x:W/2-ww/2,y:y0+li*lh-lh/2,w:ww,h:lh})):[];
+  spellLay={y0,lh};spellRows=words.map((wd,li)=>({x:W/2-ww/2,y:y0+li*lh-lh/2,w:ww,h:lh}));
+  const sel=getSel();   // the selected word gets a gold box (click a word to select it)
+  if(sel!==null&&sel<nl){ctx.save();ctx.fillStyle='#ffd34a2a';rr(W/2-ww/2-12,y0+sel*lh-lh/2+2,ww+24,lh-4,8);ctx.fill();ctx.strokeStyle='#ffd34a';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
   if(dragW&&nl>1&&dragW.li<nl){   // while dragging, the other words shift to show where it will land
    const tg=Math.max(0,Math.min(nl-1,Math.round((dragW.y-y0)/lh))),order=words.map((x,i)=>i).filter(i=>i!==dragW.li);order.splice(tg,0,dragW.li);
    order.forEach((wi,slot)=>{if(wi!==dragW.li)ctx.fillText(words[wi]||'_',W/2-ww/2,y0+slot*lh)});
@@ -903,13 +926,14 @@ function drawSpell(){
  for(const i of typed){if(y>H-176)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
  ctx.textAlign='center';
  if(msg){ctx.fillStyle='#f88';ctx.font='16px Georgia';ctx.fillText(msg,W/2,H-90)}
- ['Confirm (Enter)','Undo (Back)','Keep old (Esc)','Hint','Merge','New word (Space)'].forEach((l,i)=>{const r=btns()[i];
-  const hot=(i===3&&g.hints>0)||(i===4&&(hasDoubles()||mergeMode));
+ ['Confirm (Enter)','Undo (Back)','Keep old (Esc)','Hint','Merge','New word (Space)','Delete word'].forEach((l,i)=>{const r=btns()[i];
+  ctx.globalAlpha=(i===6&&getSel()===null)?.4:1;
+  const hot=(i===3&&g.hints>0)||(i===4&&(hasDoubles()||mergeMode))||(i===6&&getSel()!==null);
   if(i===3)l='Hint x'+g.hints+' (?)';
   if(i===4)l=mergeMode?'Cancel merge':'Merge (Tab)';
   if(i===0&&mergeReady())l='Merge (Enter)';
   ctx.fillStyle=hot?'#5a4a1a':'#2e2e55';ctx.fillRect(r.x,r.y,r.w,r.h);ctx.strokeStyle=hot?'#fd6':'#8cf';ctx.strokeRect(r.x,r.y,r.w,r.h);
-  ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2)});
+  ctx.fillStyle='#fff';ctx.font='14px Georgia';ctx.fillText(l,r.x+r.w/2,r.y+r.h/2);ctx.globalAlpha=1});
 }
 function fmtT(t){t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function drawEnd(){
