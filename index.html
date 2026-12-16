@@ -155,15 +155,23 @@ function recompute(first){
 // A word counts if the online dictionary has a definition for it.
 // If the online lookup fails (no internet), fall back to the offline Scrabble list.
 function localOk(w){return typeof WORDS==='undefined'||WORDS.has(w.toLowerCase())}
+// A word is allowed if it is in the big Scrabble list, in the extra list below, OR the online dictionary knows it
+// (and it is not a name or place). Real words should not be turned away.
+const EXTRA=new Set(('faq faqs okay ok oks emoji emojis selfie selfies podcast podcasts podcasting wifi blog blogs blogger bloggers blogging vlog vlogs '+
+ 'hashtag hashtags texting texted google googled googling website websites webpage online offline app apps login logins logout '+
+ 'email emails emailed emailing smartphone smartphones laptop laptops download downloads downloaded downloading upload uploads uploaded '+
+ 'internet cyber spam spammed spammer tweet tweets tweeted tweeting unfollow unfriend unfriended retweet retweets '+
+ 'ebook ebooks gif gifs jpeg jpegs pdf pdfs url urls usb dvd dvds cd cds tv tvs ufo ufos diy ceo ceos vip vips atm atms '+
+ 'asap aka dna rna hiv aids nasa nato unicef taser tasers').split(' '));
+function localOk(w){const lw=w.toLowerCase();return typeof WORDS==='undefined'||WORDS.has(lw)||EXTRA.has(lw)}
 function wordState(w){ // 'ok' | 'bad' | 'wait'
  if(w.length<2)return 'bad';
- // The offline Scrabble list has NO proper nouns (no names or places), so a word must be in it.
- if(typeof WORDS!=='undefined'&&!WORDS.has(w.toLowerCase()))return 'bad';
- const st=defStatus[w.toLowerCase()];
+ const lw=w.toLowerCase();
+ if((typeof WORDS!=='undefined'&&WORDS.has(lw))||EXTRA.has(lw))return 'ok';   // in the word lists: always allowed
+ const st=defStatus[lw];                                                       // otherwise the online dictionary decides
  if(st==='found')return 'ok';
- if(st==='none')return 'bad';
- if(st==='error')return localOk(w)?'ok':'bad';
- return 'wait';
+ if(st==='none'||st==='error')return 'bad';
+ return 'wait'
 }
 function validWord(w){return wordState(w)==='ok'}
 // ---------- Definitions (needs internet; free dictionary site) ----------
@@ -383,7 +391,7 @@ function analyseWords(words,lazy){
  if(lazy){const key=words.join('|');if(anaStr!==key){anaStr=key;anaAt=performance.now()}}
  const stable=!lazy||performance.now()-anaAt>350,sts=words.map(x=>wordState(x));
  if(sts.includes('bad'))return {words,state:'bad'};
- if(sts.every(x=>x==='ok'))return {words,state:'ok'};
+ if(sts.every(x=>x==='ok')){if(stable)words.forEach(x=>ensureDef(x));return {words,state:'ok'}}   // also fetch the meanings
  if(stable)words.forEach((x,i)=>{if(sts[i]==='wait')ensureDef(x)});
  return {words,state:'wait'}}
 function mergeReady(){return false}   // typing two matching letters no longer merges: use the Merge button
