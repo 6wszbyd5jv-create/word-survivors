@@ -287,6 +287,8 @@ cv.addEventListener('pointerdown',e=>{
  if(state==='spell'){
   const i=tileAt(px,py);
   if(mergeMode&&i>=0){mergeLetter(g.pool[i].ch);return}
+  if(i<0&&!mergeMode){const rw=spellRows.findIndex(r=>inR(r,px,py));   // grab a stacked word to drag it
+   if(rw>=0&&typedWords().length>1&&typedWords().every(x=>x)){dragW={li:rw,y:py};return}}
   if(i>=0){const at=typed.indexOf(i);if(at>=0){typed.splice(at,1);splits=[]}else typed.push(i);return}
   const b=btns().findIndex(r=>inR(r,px,py));
   if(b===0){if(mergeReady())mergeTyped();else confirmWord()}else if(b===1)backSpace();else if(b===2)keepOld();else if(b===3)hint();else if(b===4)mergeDoubles();else if(b===5)addSpace();
@@ -295,8 +297,24 @@ cv.addEventListener('pointerdown',e=>{
  if(state==='dead'){if(inR({x:W/2-110,y:H-52,w:220,h:34},px,py))openStats();else reset();return}
  if(state!=='play'){reset();return}
  touch={sx:px,sy:py,x:px,y:py}});
-cv.addEventListener('pointermove',e=>{if(touch){touch.x=e.clientX;touch.y=e.clientY}});
-addEventListener('pointerup',()=>touch=null);
+cv.addEventListener('pointermove',e=>{if(touch){touch.x=e.clientX;touch.y=e.clientY}if(dragW)dragW.y=e.clientY});
+addEventListener('pointerup',()=>{touch=null;if(dragW)finishDrag()});
+// ---- drag a stacked word up or down on the spelling screen to change the order ----
+let dragW=null,spellRows=[],spellLay=null;
+function typedSegments(){
+ fixSplits();const cuts=[0],segs=[];
+ for(const p of [...new Set(splits)].sort((a,b)=>a-b))if(p<typed.length)cuts.push(p);
+ cuts.push(typed.length);
+ for(let i=0;i<cuts.length-1;i++)segs.push(typed.slice(cuts[i],cuts[i+1]));
+ return segs}
+function finishDrag(){
+ const d=dragW;dragW=null;if(!d||!spellLay||state!=='spell')return;
+ const segs=typedSegments();if(segs.length<2||d.li>=segs.length)return;
+ const target=Math.max(0,Math.min(segs.length-1,Math.round((d.y-spellLay.y0)/spellLay.lh)));
+ if(target===d.li)return;
+ const moved=segs.splice(d.li,1)[0];segs.splice(target,0,moved);
+ typed=[].concat(...segs);splitRef=typed;splits=[];let c=0;segs.slice(0,-1).forEach(s2=>{c+=s2.length;splits.push(c)});
+ msg='Words reordered.'}
 function inR(r,x,y){return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h}
 
 // ---------- Level up: pick 1 of 3 letters, then spell ----------
@@ -852,10 +870,17 @@ function drawSpell(){
  const res=(mr||w.length<2)?{words:tw,state:''}:analyseWords(tw,true);
  const st=res.state,ok=st==='ok',words=res.words,nl=words.length;
  ctx.fillStyle=mr?'#fd6':!w?'#667':ok?'#8f8':st==='wait'?'#fd6':'#f88';
+ spellRows=[];spellLay=null;
  if(mr||!w){ctx.font='bold 52px Georgia';ctx.fillText(mr?'Merge?':'type here...',W/2,105)}
  else{const fz=nl===1?52:nl===2?36:nl===3?28:22,lh=fz*1.05,y0=nl===1?105:82+fz/2;ctx.font=`bold ${fz}px Georgia`;
   const ww=Math.max(...words.map(x=>ctx.measureText(x||'_').width));ctx.textAlign='left';   // stacked words are left-justified
-  words.forEach((wd,li)=>ctx.fillText(wd||'_',W/2-ww/2,y0+li*lh));ctx.textAlign='center'}
+  spellLay=nl>1?{y0,lh}:null;spellRows=nl>1?words.map((wd,li)=>({x:W/2-ww/2,y:y0+li*lh-lh/2,w:ww,h:lh})):[];
+  if(dragW&&nl>1&&dragW.li<nl){   // while dragging, the other words shift to show where it will land
+   const tg=Math.max(0,Math.min(nl-1,Math.round((dragW.y-y0)/lh))),order=words.map((x,i)=>i).filter(i=>i!==dragW.li);order.splice(tg,0,dragW.li);
+   order.forEach((wi,slot)=>{if(wi!==dragW.li)ctx.fillText(words[wi]||'_',W/2-ww/2,y0+slot*lh)});
+   ctx.save();ctx.fillStyle='#ffd34a';ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(words[dragW.li],W/2-ww/2-6,dragW.y);ctx.restore()}
+  else words.forEach((wd,li)=>ctx.fillText(wd||'_',W/2-ww/2,y0+li*lh));
+  ctx.textAlign='center'}
  if(mr){const a=g.pool[typed[0]],b=g.pool[typed[1]];ctx.font='16px Georgia';ctx.fillStyle='#fd6';
   ctx.fillText(a.ch+' lvl '+a.lvl+' + '+b.ch+' lvl '+b.lvl+' = '+a.ch+' lvl '+Math.min(MAXLVL,a.lvl+b.lvl)+'.  Press Enter to merge.',W/2,148)}
  ctx.textAlign='center';
@@ -872,7 +897,7 @@ function drawSpell(){
   ctx.fillText('Word score '+sc+(sc>best?'  NEW BEST!':'')+(best?'     best so far: '+bi.w+' = '+best:''),W/2,H-134)}
  if(ok&&!mr&&words.length>1){const vw=verticalWords(typed,words.map(x=>x.length));
   ctx.font='bold 14px Georgia';ctx.fillStyle=vw.length?'#8cf':'#6b8';
-  ctx.fillText(vw.length?'Vertical words: '+vw.map(v=>v.word).join(', ')+'  (their letters count double)':'Stack words so a column spells a word going down for a bonus',W/2,H-156)}
+  ctx.fillText(vw.length?'Vertical words: '+vw.map(v=>v.word).join(', ')+'  (their letters count double)':'Drag a word up or down to reorder. A column that spells a word going down gives a bonus',W/2,H-156)}
  ctx.textAlign='left';ctx.font='13px Georgia';
  let y=tileTop()+Math.ceil(g.pool.length/Math.max(1,Math.floor((W-40)/66)))*66+14;
  for(const i of typed){if(y>H-176)break;const t=g.pool[i];ctx.fillStyle=LETTERS[t.ch].c;ctx.fillText(t.ch+' lvl '+t.lvl+': '+LETTERS[t.ch].desc,Math.max(10,W/2-230),y);y+=16}
