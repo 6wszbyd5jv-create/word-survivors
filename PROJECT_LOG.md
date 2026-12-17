@@ -16,3 +16,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## Next
 - Merge with other words (combined letters make a new word).
 - Bonus if the word is a real word.
+
+## Crossword model
+- Hero is now a crossword. Each letter is a hit point and fires its own weapon. W is now Wave. Hints add one word. Score mode B (word x connections) chosen after bot tests: first boss at 130s, bot survives 20 min about half the time.
