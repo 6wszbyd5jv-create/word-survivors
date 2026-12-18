@@ -50,28 +50,28 @@ function blast(x,y,r,dmg,col){g.fx.push({ring:1,x,y,t:.35,max:.35,r,col});
  for(let i=0;i<12;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(x,y,Math.cos(a)*v,Math.sin(a)*v,.4,col,3)}
  for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+er(e)*.4)hurtEnemy(e,dmg)}
 function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b.dmg,b.col);
- if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff9ad0',dmg:b.spark})}
+ if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff6ab0',k:'pellet',dmg:b.spark})}
 function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
 const WPN={
  B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*1.5})},
- C:{cd:3,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,dmg:wd(10,l),spark:wd(3,l)})},
- D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,col:'#8ab0ff',dmg:wd(3,l),nodecay:1,kb:2})},
+ C:{cd:3,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(10,l),spark:wd(3,l)})},
+ D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(3,l),nodecay:1,kb:2})},
  G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
  H:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:65,t:4,max:4,dps:wd(8,l),kind:'holy'})},
- J:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',dmg:wd(12,l),nodecay:1,kb:6})},
- K:{cd:1.1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',dmg:wd(1.4,l)})}},
+ J:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(12,l),nodecay:1,kb:6})},
+ K:{cd:1.1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.4,l)})}},
  L:{cd:2.6,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
   for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9)hurtEnemy(e,wd(8,l))}
   g.fx.push({beam:1,x1:x,y1:y,x2:x+dx*len,y2:y+dy*len,t:.2,max:.2})}},
- M:{cd:2.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,boom:46,dmg:wd(7,l)})},
- P:{cd:3.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',dmg:wd(2.5,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
- Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',dmg:wd(2.8,l)})}},
- R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#80ff80',bounce:3+Math.floor(l.f),dmg:wd(3,l),nodecay:1})},
- S:{cd:1.5,rng:.55,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ffe860',dmg:wd(1.5,l),kb:8})}},
+ M:{cd:2.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,k:'missile',boom:46,dmg:wd(7,l)})},
+ P:{cd:3.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(2.5,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
+ Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(2.8,l)})}},
+ R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(3,l),nodecay:1})},
+ S:{cd:1.5,rng:.55,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.5,l),kb:8})}},
  T:{cd:3.5,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;const a=aimAt(x,y,t),d=Math.min(150,Math.hypot(t.x-x,t.y-y))*.6;g.mines.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t:14,arm:.7,dmg:wd(10,l)})}},
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*1.3,hit:new Set()})},
- X:{cd:1.4,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff90e0',dmg:wd(4,l)})}},
+ X:{cd:1.4,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(4,l)})}},
  Z:{cd:1.8,rng:1.2,fn:(l,x,y)=>{const c=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<s.range*1.2);if(c.length){const e=c[Math.floor(Math.random()*c.length)];hurtEnemy(e,wd(6,l));g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:x,fy:y})}}}
 };
 const VOWELS='AEIOU';
@@ -241,20 +241,12 @@ addEventListener('keydown',e=>{
   e.preventDefault();
  }
  else if(state==='spell'){
-  if((e.ctrlKey||e.metaKey)&&k==='z')undoB();
-  else if(/^[a-z]$/.test(k)&&!e.ctrlKey&&!e.metaKey)typeLetter(k.toUpperCase());
-  else if(e.key==='Backspace')backB();
-  else if(e.key==='Delete')deleteB();
-  else if(e.key==='ArrowLeft')moveCur(-1,0);
-  else if(e.key==='ArrowRight')moveCur(1,0);
-  else if(e.key==='ArrowUp')moveCur(0,-1);
-  else if(e.key==='ArrowDown')moveCur(0,1);
-  else if(e.key===' ')flipDir();
-  else if(e.key==='Enter')confirmB();
-  else if(e.key==='Escape')keepOldB();
-  else if(e.key==='Tab'||e.key==='?'||e.key==='/')hintB();
-  e.preventDefault();
- }
+   if((e.ctrlKey||e.metaKey)&&k==='z')undoB();
+   else if(e.key==='Enter')confirmB();
+   else if(e.key==='Escape')bsel={};
+   else if(e.key==='?'||e.key==='/'||e.key==='Tab')hintB();
+   e.preventDefault();
+  }
  else if(state==='play'){if(k==='p'||e.key==='Escape')paused=!paused;else if(k==='m')muted=!muted}
  else if(state==='stats'){if(e.key==='Escape'||e.key==='Tab'||e.key==='Enter'){state=statsBack;e.preventDefault()}}
  else if(state==='dead'&&e.key==='Tab'){openStats();e.preventDefault()}
@@ -270,11 +262,12 @@ cv.addEventListener('pointerdown',e=>{
  if(state==='level'&&inR(levelLayout().reroll,px,py)){reroll();return}
  if(state==='level'){const i=cardAt(px,py);if(i>=0)pickChoice(i);return}
  if(state==='start'){startClick(px,py);return}
- if(state==='spell'){buildPointerDown(px,py);return}
+ if(state==='spell'){buildPointerDown(px,py,e.button);return}
  if(state==='stats'){state=statsBack;return}
  if(state==='dead'){const b=endBtns().findIndex(r=>inR(r,px,py));if(b===0)reset();else if(b===1)doShare();else if(b===2)openStats();return}
  if(state!=='play'){reset();return}
  touch={sx:px,sy:py,x:px,y:py}});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointermove',e=>{if(touch){touch.x=e.clientX;touch.y=e.clientY}if(bdrag){bdrag.x=e.clientX;bdrag.y=e.clientY;if(Math.hypot(bdrag.x-bdrag.sx,bdrag.y-bdrag.sy)>8)bdrag.moved=true}});
 addEventListener('pointerup',()=>{touch=null;if(bdrag)buildDrop()});
 // ---- drag a stacked word up or down on the spelling screen to change the order ----
@@ -476,12 +469,10 @@ function draw(){
    ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r,0,6.283);ctx.fill();ctx.globalAlpha=.6*Math.min(1,k*3);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;ctx.stroke();
    if(z.kind==='vortex'){for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r*(.3+.2*i),g.t*5+i*2,g.t*5+i*2+2.4);ctx.stroke()}}ctx.restore()}
   for(const m of g.mines){ctx.fillStyle='#444';ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),7,0,6.283);ctx.fill();ctx.fillStyle=m.arm>0?'#aa9':(Math.sin(g.t*8)>0?'#f33':'#822');ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),3,0,6.283);ctx.fill()}
-  for(const b of g.bullets){const l=Math.hypot(b.vx,b.vy)||1;
-  ctx.strokeStyle=b.col;ctx.lineWidth=b.r*2;ctx.lineCap='round';ctx.beginPath();
-  ctx.moveTo(sx(b.x),sy(b.y));ctx.lineTo(sx(b.x)-b.vx/l*b.r*3*b.len,sy(b.y)-b.vy/l*b.r*3*b.len);ctx.stroke()}
+  for(const b of g.bullets)drawBullet(b,sx,sy);
  ctx.lineWidth=1;
- for(const b of g.bombs){ctx.fillStyle='#ff9a3c';ctx.beginPath();ctx.arc(sx(b.x),sy(b.y),8,0,6.283);ctx.fill()}
- for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.t/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill()}ctx.globalAlpha=1;
+ for(const b of g.bombs){const bx=sx(b.x),by=sy(b.y);ctx.beginPath();ctx.arc(bx,by,9,0,6.283);ctx.fillStyle='#3a3a44';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(bx-3,by-3,3,0,6.283);ctx.fillStyle='#ffffff55';ctx.fill();ctx.beginPath();ctx.arc(bx+6,by-9,Math.random()*2+2,0,6.283);ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd34a';ctx.fill();ctx.lineWidth=1}
+ for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.t/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill();if(p.r>=3){ctx.strokeStyle='rgba(50,20,0,.45)';ctx.lineWidth=1;ctx.stroke()}}ctx.globalAlpha=1;
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
  ctx.fillStyle='#ff6a4a';for(const p of g.eshots){ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),6,0,6.283);ctx.fill()}
@@ -514,9 +505,8 @@ function draw(){
  drawCrossword(cx,cy);
  ctx.font='bold 16px "Patrick Hand",Georgia';
  for(const f of g.fx){
-  if(f.beam){ctx.globalAlpha=Math.max(0,f.t/f.max);ctx.lineCap='round';ctx.strokeStyle='#ff4a6a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;continue}
-   if(f.bolt){ctx.strokeStyle='#e0b000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(f.fx),sy(f.fy));
-   const mx=(f.fx+f.x)/2+(Math.random()-.5)*30,my=(f.fy+f.y)/2+(Math.random()-.5)*30;ctx.lineTo(sx(mx),sy(my));ctx.lineTo(sx(f.x),sy(f.y));ctx.stroke();ctx.lineWidth=1;continue}
+  if(f.beam){ctx.globalAlpha=Math.max(0,f.t/f.max);ctx.lineCap='round';ctx.strokeStyle='#3a1020';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ff4a6a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;continue}
+   if(f.bolt){const mx=(f.fx+f.x)/2+(Math.random()-.5)*30,my=(f.fy+f.y)/2+(Math.random()-.5)*30;ctx.lineCap='round';ctx.lineJoin='round';for(const q of [['#3a2a10',8],['#ffb000',4.5],['#ffffff',1.6]]){ctx.strokeStyle=q[0];ctx.lineWidth=q[1];ctx.beginPath();ctx.moveTo(sx(f.fx),sy(f.fy));ctx.lineTo(sx(mx),sy(my));ctx.lineTo(sx(f.x),sy(f.y));ctx.stroke()}ctx.lineWidth=1;continue}
   if(f.ring){const k=1-f.t/f.max;ring(sx(f.x),sy(f.y),f.r*k,f.col,4,1-k);continue}
   if(f.whip){const k=1-f.t/f.max;ctx.globalAlpha=(1-k)*.7;ctx.fillStyle='#555';ctx.beginPath();
    ctx.ellipse(sx(f.x)+f.side*80,sy(f.y),80*(.3+k*.7),12+k*14,0,0,6.283);ctx.fill();ctx.globalAlpha=1;continue}
@@ -661,7 +651,7 @@ function update(dt){
    if(w){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,(w.rng||1)*s.range);if(tg){w.fn(l,lx,ly,tg);l.t1=w.cd}else l.t1=.15}}
    else if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len);
     if(tg){const a0=Math.atan2(tg.y-ly,tg.x-lx);
-     for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*.8,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,Math.random()<.5?'#ff7a1a':'#ffd34a',3+Math.random()*4)}
+     for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*.8,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
      for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*dt}}}}
    else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=4*l.f*s.dmg*dt}
    else if(l.ch==='Y'){for(let k=0;k<2;k++){const a=g.orbA*1.3+l.ph+k*Math.PI,ox=lx+Math.cos(a)*CELL*1.7,oy=ly+Math.sin(a)*CELL*1.7;
@@ -713,7 +703,32 @@ function update(dt){
  if(g.hp<=0){g.hp=0;endRun('dead')}
 }
 
-// ---------- drawing the crossword on the play field ----------
+// ---------- shot pictures: every weapon has its own shape, with a dark outline so it shows on the paper ----------
+function drawBullet(b,sx,sy){
+ const x=sx(b.x),y=sy(b.y),a=Math.atan2(b.vy,b.vx),r=b.r,K=b.k||'dot',D='#2a1a08';
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.lineJoin='round';ctx.lineCap='round';
+ if(K==='knife'){ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-3,-4.5);ctx.lineTo(-9,0);ctx.lineTo(-3,4.5);ctx.closePath();ctx.fillStyle=b.col;ctx.strokeStyle=D;ctx.lineWidth=1.8;ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(-6,0);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1;ctx.stroke()}
+ else if(K==='spear'){ctx.strokeStyle=D;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(14,0);ctx.stroke();ctx.strokeStyle='#d8d0c0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-26,0);ctx.lineTo(14,0);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(25,0);ctx.lineTo(10,-7);ctx.lineTo(10,7);ctx.closePath();ctx.fillStyle='#ffffff';ctx.strokeStyle=D;ctx.lineWidth=2;ctx.fill();ctx.stroke()}
+ else if(K==='disc'){ctx.rotate(g.t*14);ctx.beginPath();ctx.arc(0,0,r,0,6.283);ctx.fillStyle='rgba(138,176,255,.55)';ctx.fill();ctx.strokeStyle=D;ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=b.col;ctx.lineWidth=2.5;ctx.stroke();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(i*2.094)*r,Math.sin(i*2.094)*r);ctx.stroke()}}
+ else if(K==='missile'){ctx.fillStyle=Math.random()<.5?'#ff8a1a':'#ffd34a';ctx.beginPath();ctx.moveTo(-8,-3);ctx.lineTo(-16-Math.random()*5,0);ctx.lineTo(-8,3);ctx.closePath();ctx.fill();
+  ctx.fillStyle=b.col;ctx.strokeStyle=D;ctx.lineWidth=1.6;for(const sd of [-1,1]){ctx.beginPath();ctx.moveTo(-3,sd*4);ctx.lineTo(-10,sd*9);ctx.lineTo(-9,sd*4);ctx.closePath();ctx.fill();ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(5,-4.5);ctx.lineTo(-9,-4.5);ctx.lineTo(-9,4.5);ctx.lineTo(5,4.5);ctx.closePath();ctx.fillStyle='#e4dcf2';ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(5,-4.5);ctx.lineTo(5,4.5);ctx.closePath();ctx.fillStyle='#d03030';ctx.fill();ctx.stroke()}
+ else if(K==='comet'){ctx.fillStyle='rgba(255,79,176,.35)';ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(-r*3.4,0);ctx.lineTo(0,r);ctx.closePath();ctx.fill();
+  ctx.shadowColor=b.col;ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,r,0,6.283);ctx.fillStyle=b.col;ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=D;ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.arc(-r*.3,-r*.3,r*.35,0,6.283);ctx.fillStyle='#ffffffaa';ctx.fill()}
+ else if(K==='plasma'){const pr=r*(1+.12*Math.sin(g.t*14));ctx.shadowColor=b.col;ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,0,pr,0,6.283);ctx.fillStyle='rgba(127,208,255,.55)';ctx.fill();ctx.shadowBlur=0;
+  ctx.strokeStyle=D;ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(0,0,pr*.55,0,6.283);ctx.fillStyle='#e8faff';ctx.fill();ctx.strokeStyle=b.col;ctx.lineWidth=1.5;ctx.stroke()}
+ else if(K==='quill'){ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3);ctx.closePath();ctx.fillStyle=b.col;ctx.strokeStyle=D;ctx.lineWidth=1.6;ctx.fill();ctx.stroke()}
+ else if(K==='ball'){ctx.strokeStyle=b.col+'66';ctx.lineWidth=r*1.4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-r*4,0);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r+1,0,6.283);ctx.fillStyle=b.col;ctx.fill();ctx.strokeStyle=D;ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(-1.5,-1.5,r*.35,0,6.283);ctx.fillStyle='#ffffffaa';ctx.fill()}
+ else if(K==='pellet'){ctx.beginPath();ctx.arc(0,0,r+.5,0,6.283);ctx.fillStyle=b.col;ctx.fill();ctx.strokeStyle=D;ctx.lineWidth=1.5;ctx.stroke()}
+ else if(K==='star'){ctx.rotate(g.t*10);ctx.beginPath();for(let i=0;i<8;i++){const rad=i%2?4:9,an=i*Math.PI/4;ctx.lineTo(Math.cos(an)*rad,Math.sin(an)*rad)}ctx.closePath();ctx.fillStyle=b.col;ctx.strokeStyle=D;ctx.lineWidth=1.6;ctx.fill();ctx.stroke()}
+ else{const len=r*3*b.len;ctx.strokeStyle=D;ctx.lineWidth=r*2+3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-len,0);ctx.stroke();ctx.strokeStyle=b.col;ctx.lineWidth=r*2;ctx.stroke()}
+ ctx.restore()}// ---------- drawing the crossword on the play field ----------
 function drawCrossword(cx,cy){
  const sz=CELL-3;
  if(g.perfect){ctx.save();ctx.shadowColor='#fd6';ctx.shadowBlur=24;ctx.fillStyle='rgba(255,221,102,.16)';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+8,0,6.283);ctx.fill();ctx.restore()}
@@ -779,167 +794,142 @@ function findHint(b){
  return best}
 function hintB(){
  if(g.hints<=0){msg='No hints left. Look for a ? on the map.';return}
- const r=findHint(wb);
- if(!r){msg=rackList().length?'No word fits right now. Try placing a letter yourself.':'You have no unused letters.';return}
+ const P=playableOf(wb),r=findHint(P);
+ if(!r){msg='No word fits right now.';return}
  snap();
- const used=new Set(Object.values(wb)),rackIdx={};g.pool.forEach((t,i)=>{if(!used.has(i))(rackIdx[t.ch]=rackIdx[t.ch]||[]).push(i)});
- r.cells.forEach(c=>{wb[bk(c.x,c.y)]=rackIdx[c.ch].shift()});
- g.hints--;bdir=r.dir;bcur={x:r.start.x+(r.dir==='H'?r.word.length-1:0),y:r.start.y+(r.dir==='V'?r.word.length-1:0)};
- msg='Hint: '+r.word+' ('+r.used+' new letter'+(r.used>1?'s':'')+', '+r.conn+' connection'+(r.conn===1?'':'s')+')'}
+ const used=new Set(Object.values(P)),rackIdx={};g.pool.forEach((t,i)=>{if(!used.has(i))(rackIdx[t.ch]=rackIdx[t.ch]||[]).push(i)});
+ const want=r.cells.map(c=>({x:c.x,y:c.y,idx:rackIdx[c.ch].shift()})),wantSet=new Set(want.map(w=>w.idx));
+ for(const k in wb)if(wantSet.has(wb[k]))delete wb[k];                       // lift those letters off the grid
+ want.forEach(w=>{const k=bk(w.x,w.y),o=wb[k];if(o!==undefined){delete wb[k];const pk=parkFree(wb);wb[bk(pk.x,pk.y)]=o}});   // anything in the way moves out
+ want.forEach(w=>{wb[bk(w.x,w.y)]=w.idx});
+ g.hints--;msg='Hint: '+r.word;bsel={};bFit()}
 
-// ================= BUILD SCREEN: drag letters or type, like a crossword app =================
-let wb={},bcur=null,bdir='H',bdrag=null,bhist=[];
-function openSpell(){wb=cloneB(g.board);bcur=null;bdir='H';bdrag=null;bhist=[];msg='';state='spell'}
-function snap(){bhist.push(cloneB(wb));if(bhist.length>80)bhist.shift()}
-function undoB(){if(!bhist.length){msg='Nothing to undo.';return}wb=bhist.pop();msg=''}
-function rackList(){const used=new Set(Object.values(wb)),r=[];g.pool.forEach((t,i)=>{if(!used.has(i))r.push(i)});return r}
-function canPlace(b,x,y){return b[bk(x,y)]===undefined}   // letters can go ANYWHERE on the grid; Play just needs everything connected
-function nextTo(b,x,y){if(b[bk(x,y)]!==undefined)return false;if(bEmpty(b))return true;return [[1,0],[-1,0],[0,1],[0,-1]].some(d=>b[bk(x+d[0],y+d[1])]!==undefined)}
-function autoCursor(){
- if(bEmpty(wb)){bcur={x:0,y:0};return}
- const bb=bBounds(wb);
- for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(nextTo(wb,x,y)){bcur={x,y};return}
- bcur={x:bb.x1+1,y:bb.y0}}
-function stepCur(c,d){return {x:c.x+(bdir==='H'?d:0),y:c.y+(bdir==='V'?d:0)}}
-function advanceCur(){let c=stepCur(bcur,1),n=0;while(wb[bk(c.x,c.y)]!==undefined&&n++<60)c=stepCur(c,1);bcur={x:c.x,y:c.y}}
-function flipDir(){bdir=bdir==='H'?'V':'H'}
-function moveCur(dx,dy){if(!bcur)autoCursor();bcur={x:bcur.x+dx,y:bcur.y+dy}}
-function typeLetter(ch,idxForce){
- if(!bcur)autoCursor();
- const k=bk(bcur.x,bcur.y),ex=wb[k];
- if(ex!==undefined){if(g.pool[ex].ch===ch){advanceCur();return}advanceCur();return typeLetter(ch,idxForce)}   // a letter is selected: type into the arrow square
- if(!canPlace(wb,bcur.x,bcur.y)){msg='Letters must touch your crossword.';beep(200,.1,'square',.04);return}
- let idx=idxForce;if(idx===undefined)idx=rackList().find(i=>g.pool[i].ch===ch);
- if(idx===undefined){msg='You do not have a '+ch+' in your rack.';beep(200,.1,'square',.04);return}
- snap();wb[k]=idx;advanceCur();beep(500,.04,'triangle',.03);msg=''}
-function isConfirmed(idx){return Object.values(g.board).includes(idx)}
-function backB(){   // Backspace deletes the selected letter, then walks back one square so you can keep deleting the word
-  if(!bcur)return;
-  const k=bk(bcur.x,bcur.y),p=stepCur(bcur,-1);
-  if(wb[k]!==undefined){snap();delete wb[k];if(wb[bk(p.x,p.y)]!==undefined)bcur=p;return}
-  if(wb[bk(p.x,p.y)]!==undefined){snap();delete wb[bk(p.x,p.y)]}
-  bcur=p}
- function deleteB(){if(!bcur){msg='Click a letter first, then press Delete.';return}const k=bk(bcur.x,bcur.y);if(wb[k]!==undefined){snap();delete wb[k];msg=''}else msg='Click a letter first, then press Delete.'}
-function confirmB(){
- const R=boardRuns(wb);
- if(!R.words.length){msg='Make at least one word of 2 or more letters.';return}
- if(!boardConnected(wb)){msg='Everything must connect in one crossword.';return}
- const words=R.words.map(w=>w.w),res=analyseWords(words,false);
- if(res.state==='wait'){msg='Checking the dictionary... press Enter again in a second';return}
- if(res.state==='bad'){const bad=words.filter(x=>wordState(x)==='bad');msg='Not a word: '+bad.slice(0,3).join(', ')+'.';return}
- g.board=cloneB(wb);g.pool.forEach(t=>t.isNew=false);g.starter=false;recompute(false);g.heroDef=g.words.join(' ');recordWord();
- if(g.perfect)g.hp=Math.min(s.maxHp,g.hp+20);
- state='play'}
+// ================= BUILD SCREEN: one big grid. Drag letters. Right-drag to pick a group. =================
+let wb={},bdrag=null,bhist=[],bsel={},bcam={cs:50,ccx:0,ccy:0},bSeen={};
+function snap(){bhist.push(cloneB(wb));if(bhist.length>60)bhist.shift()}
+function undoB(){if(!bhist.length)return;wb=bhist.pop();bsel={};bFitIfNeeded()}
+function looseIdx(){const used=new Set(Object.values(wb)),r=[];g.pool.forEach((t,i)=>{if(!used.has(i))r.push(i)});return r}
+// new letters wait on the grid below your crossword, one square apart so they never touch
+function layoutLoose(b,list){
+ const bb=bBounds(b),perRow=Math.max(6,Math.min(10,Math.ceil((bb.x1-bb.x0+1)/2)+1)),y0=bEmpty(b)?0:bb.y1+3;
+ list.forEach((idx,n)=>{b[bk(bb.x0+(n%perRow)*2,y0+Math.floor(n/perRow)*2)]=idx})}
+function parkFree(b){const bb=bBounds(b),y0=bb.y1+3,nb=[[1,0],[-1,0],[0,1],[0,-1]];
+ for(let r=0;r<80;r++)for(let c=0;c<12;c++){const x=bb.x0+c*2,y=y0+r*2;if(b[bk(x,y)]===undefined&&!nb.some(d=>b[bk(x+d[0],y+d[1])]!==undefined))return {x,y}}
+ return {x:bb.x0,y:y0+200}}
+function openSpell(){wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';bFit();state='spell'}
+function bAreaH(){return H-78}
+function bFit(){const bb=bBounds(wb),cols=Math.max(12,bb.x1-bb.x0+1+6),rows=Math.max(8,bb.y1-bb.y0+1+6);
+ bcam.cs=Math.max(22,Math.min(64,W/cols,bAreaH()/rows));bcam.ccx=(bb.x0+bb.x1)/2;bcam.ccy=(bb.y0+bb.y1)/2}
+function bCell(x,y){return {cx:W/2+(x-bcam.ccx)*bcam.cs,cy:bAreaH()/2+(y-bcam.ccy)*bcam.cs}}
+function bPx(px,py){return {x:Math.round((px-W/2)/bcam.cs+bcam.ccx),y:Math.round((py-bAreaH()/2)/bcam.cs+bcam.ccy)}}
+function bFitIfNeeded(){const m=1.1*bcam.cs;for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>W-m||c.cy<m||c.cy>bAreaH()-m*.4){bFit();return}}}
+function bReady(){const w=Math.min(190,W-40);return {x:W/2-w/2,y:H-66,w,h:52}}
+// the part of your grid that will go into the game: real words that are all connected (the biggest group)
+function playableOf(b){
+ let cur=cloneB(b);const conf=new Set(Object.values(g.board));
+ for(let it=0;it<14&&!bEmpty(cur);it++){
+  const R=boardRuns(cur),okw=R.words.map(w=>wordState(w.w)==='ok'),par={},keep={};
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  R.words.forEach((w,i)=>{if(okw[i])w.cells.forEach(c=>{const k=bk(c.x,c.y);if(!keep[k]){keep[k]=1;par[k]=k}})});
+  R.words.forEach((w,i)=>{if(!okw[i])return;const a0=bk(w.cells[0].x,w.cells[0].y);w.cells.forEach(c=>{const a=find(a0),b2=find(bk(c.x,c.y));if(a!==b2)par[a]=b2})});
+  const score={};for(const k in keep){const r=find(k);score[r]=(score[r]||0)+1000+(conf.has(cur[k])?1:0)}
+  let best=null,bs=0;for(const r in score)if(score[r]>bs){bs=score[r];best=r}
+  const next={};if(best)for(const k in keep)if(find(k)===best)next[k]=cur[k];
+  if(Object.keys(next).length===Object.keys(cur).length){
+   const bad=boardRuns(next).words.filter(w=>wordState(w.w)!=='ok');
+   if(!bad.length)return next;
+   bad.forEach(w=>w.cells.forEach(c=>{delete next[bk(c.x,c.y)]}))}
+  cur=next}
+ return {}}
+function boardStates(b,P){
+ const R=boardRuns(b),st={},rank={bad:3,wait:2,off:1};
+ R.words.forEach(w=>{const s0=wordState(w.w),v=s0==='bad'?'bad':s0==='wait'?'wait':'off';
+  w.cells.forEach(c=>{const k=bk(c.x,c.y);if(!st[k]||rank[v]>rank[st[k]])st[k]=v})});
+ for(const k in P)st[k]='ok';
+ return {st,R}}
 function keepOldB(){g.pool.forEach(t=>t.isNew=false);recompute(false);state='play'}
-function buildLayout(){
- const N=W<720,pad=N?8:14,titleH=N?52:58,bt=rowButtons(6,H-10),btnTop=bt[0].y,rack=rackList();
- let rs=N?44:52,gap=6,per,rows,rackH;
- for(;;){per=Math.max(1,Math.floor((W-2*pad+gap)/(rs+gap)));rows=Math.max(1,Math.ceil(rack.length/per));rackH=rows*(rs+gap)+10;if(rackH<=Math.max(72,H*.2)||rs<=32)break;rs-=4}
- const msgY=btnTop-14,rackY=msgY-16-rackH,statusY=rackY-30;
- const nw=Math.min(4,boardRuns(wb).words.length),mh=nw?nw*15+4:0,meaningY=statusY-4-mh;
- const area={x:pad,y:titleH+2,w:W-2*pad,h:Math.max(80,meaningY-6-(titleH+2))};
- const bb=bBounds(wb);let x0=bb.x0,x1=bb.x1,y0=bb.y0,y1=bb.y1;if(bcur){x0=Math.min(x0,bcur.x);x1=Math.max(x1,bcur.x);y0=Math.min(y0,bcur.y);y1=Math.max(y1,bcur.y)}
- const cols=Math.max(9,x1-x0+5),rowsN=Math.max(7,y1-y0+5),cs=Math.min(58,area.w/cols,area.h/rowsN);
- const ccx=(x0+x1)/2,ccy=(y0+y1)/2,acx=area.x+area.w/2,acy=area.y+area.h/2;
- const rackRects=rack.map((idx,ti)=>{const r=Math.floor(ti/per),c=ti%per,inRow=Math.min(per,rack.length-r*per),x=(W-(inRow*(rs+gap)-gap))/2+c*(rs+gap);return {x,y:rackY+8+r*(rs+gap),w:rs,h:rs}});
- return {N,pad,titleH,bt,rack,rs,rackRects,rackY,rackH,statusY,msgY,meaningY,mh,area,cs,ccx,ccy,acx,acy,
-  cellC:(x,y)=>({cx:acx+(x-ccx)*cs,cy:acy+(y-ccy)*cs}),pxCell:(px,py)=>({x:Math.round((px-acx)/cs+ccx),y:Math.round((py-acy)/cs+ccy)})}}
-function buildButton(i){if(i===0)confirmB();else if(i===1)undoB();else if(i===2)hintB();else if(i===3)flipDir();else if(i===4)deleteB();else if(i===5)keepOldB()}
-function buildPointerDown(px,py){
- const Ly=buildLayout(),b=Ly.bt.findIndex(r=>inR(r,px,py));
- if(b>=0){buildButton(b);return}
- for(let ti=0;ti<Ly.rack.length;ti++)if(inR(Ly.rackRects[ti],px,py)){bdrag={src:'rack',idx:Ly.rack[ti],x:px,y:py,sx:px,sy:py,moved:false};return}
- if(inR(Ly.area,px,py)){
-  const c=Ly.pxCell(px,py),idx=wb[bk(c.x,c.y)];
-  if(idx!==undefined){bdrag={src:'board',idx,from:c,x:px,y:py,sx:px,sy:py,moved:false};return}
-  if(canPlace(wb,c.x,c.y)){if(bcur&&bcur.x===c.x&&bcur.y===c.y)flipDir();else bcur={x:c.x,y:c.y}}}}
+function confirmB(){
+ const R=boardRuns(wb);let waiting=false;
+ R.words.forEach(w=>{if(wordState(w.w)==='wait'){ensureDef(w.w);waiting=true}});
+ if(waiting){msg='Checking the dictionary... press Ready again.';return}
+ const P=playableOf(wb);
+ if(bEmpty(P)){if(bEmpty(g.board)){msg='Make at least one real word first.';return}keepOldB();return}
+ g.board=cloneB(P);g.pool.forEach(t=>t.isNew=false);g.starter=false;recompute(false);g.heroDef=g.words.join(' ');recordWord();
+ if(g.perfect)g.hp=Math.min(s.maxHp,g.hp+20);
+ bsel={};state='play'}
+function buildPointerDown(px,py,btn){
+ msg='';
+ if(btn===0&&inR(bReady(),px,py)){confirmB();return}
+ const c=bPx(px,py),k=bk(c.x,c.y),idx=wb[k];
+ if(btn===0&&idx!==undefined&&py<bAreaH()+20){
+  if(bsel[k]){bdrag={mode:'group',anchor:c,x:px,y:py,sx:px,sy:py,moved:false};return}
+  bsel={};bdrag={mode:'tile',key:k,idx,from:c,x:px,y:py,sx:px,sy:py,moved:false};return}
+ bdrag={mode:'box',btn,x:px,y:py,sx:px,sy:py,moved:false}}
 function buildDrop(){
  const d=bdrag;bdrag=null;if(!d||state!=='spell')return;
- const Ly=buildLayout();
- if(!d.moved){
-  if(d.src==='rack')typeLetter(g.pool[d.idx].ch,d.idx);       // tap a rack letter: it goes where the cursor is
-  else{const c=d.from;if(bcur&&bcur.x===c.x&&bcur.y===c.y)flipDir();else bcur={x:c.x,y:c.y}}   // tap a letter: select it, tap again to turn
+ if(d.mode==='box'){
+  if(!d.moved){bsel={};return}
+  const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y);
+  bsel={};for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx>=x0&&c.cx<=x1&&c.cy>=y0&&c.cy<=y1)bsel[k]=1}
   return}
- const overRack=d.y>Ly.rackY-6,c=Ly.pxCell(d.x,d.y);
- if(d.src==='rack'){
-  if(inR(Ly.area,d.x,d.y)&&canPlace(wb,c.x,c.y)){snap();wb[bk(c.x,c.y)]=d.idx;bcur={x:c.x,y:c.y};msg=''}
-  else if(!overRack){msg='Drop letters right next to your crossword.'}}
- else{
-  const fk=bk(d.from.x,d.from.y);
-  if(overRack){snap();delete wb[fk];return}
-  const tmp=cloneB(wb);delete tmp[fk];
-  if(inR(Ly.area,d.x,d.y)&&canPlace(tmp,c.x,c.y)&&!(c.x===d.from.x&&c.y===d.from.y)){snap();delete wb[fk];wb[bk(c.x,c.y)]=d.idx;bcur={x:c.x,y:c.y};msg=''}}}
+ if(!d.moved)return;
+ if(inR(bReady(),d.x,d.y))return;                      // let go on the button: nothing moves
+ const c=bPx(d.x,d.y);
+ if(d.mode==='tile'){
+  const tk=bk(c.x,c.y);if(tk===d.key)return;
+  snap();const other=wb[tk];wb[tk]=d.idx;if(other!==undefined)wb[d.key]=other;else delete wb[d.key];   // dropping on a letter swaps them
+  bFitIfNeeded();return}
+ const dx=c.x-d.anchor.x,dy=c.y-d.anchor.y;if(!dx&&!dy)return;
+ const moves=Object.keys(bsel).filter(k=>wb[k]!==undefined).map(k=>{const p=bxy(k);return {from:k,to:bk(p[0]+dx,p[1]+dy),idx:wb[k]}});
+ if(moves.some(m=>wb[m.to]!==undefined&&!bsel[m.to]))return;   // would land on a letter outside the group
+ snap();moves.forEach(m=>delete wb[m.from]);moves.forEach(m=>{wb[m.to]=m.idx});
+ bsel={};moves.forEach(m=>{bsel[m.to]=1});bFitIfNeeded()}
 function drawSpell(){
- const Ly=buildLayout(),N=Ly.N,A=Ly.area,cs=Ly.cs;
- chalkTitle('Build your crossword',W/2,N?22:26,N?24:30);
- ctx.font=fnt(N?12:14);ctx.fillStyle='#b9cdb8';ctx.textAlign='center';ctx.textBaseline='middle';
- fit1c(N?'Drag letters in, or type. Tap a letter to switch across / down.':'Drag letters onto the board, or just type. Tap a letter again to switch between across and down.',W/2,Ly.titleH-9,W-12);
- paperCard(A.x,A.y,A.w,A.h,{fill:'#f3ecd4'});
- ctx.save();ctx.beginPath();rr(A.x,A.y,A.w,A.h,9);ctx.clip();
- // faint graph-paper lines that line up with the invisible grid
- ctx.strokeStyle='rgba(120,150,190,.22)';ctx.lineWidth=1;ctx.beginPath();
- const g0=Ly.cellC(0,0);for(let x=g0.cx-Math.ceil((g0.cx-A.x)/cs)*cs-cs/2;x<A.x+A.w;x+=cs){ctx.moveTo(x,A.y);ctx.lineTo(x,A.y+A.h)}
- for(let y=g0.cy-Math.ceil((g0.cy-A.y)/cs)*cs-cs/2;y<A.y+A.h;y+=cs){ctx.moveTo(A.x,y);ctx.lineTo(A.x+A.w,y)}ctx.stroke();
- const F=boardFactors(wb,SCORE_MODE),R=F.R,words=R.words.map(w=>w.w),res=words.length?analyseWords(words,true):{state:''},ok=res.state==='ok';
- const wst=R.words.map(w=>wordState(w.w)),cellSt={};
- R.words.forEach((w,i)=>w.cells.forEach(c=>{const k=bk(c.x,c.y),s0=wst[i],cur=cellSt[k];if(!cur||s0==='bad'||(s0==='wait'&&cur==='ok'))cellSt[k]=s0}));
- // places a new letter can go (faint boxes)
- const bb=bBounds(wb);
- ctx.save();ctx.globalAlpha=bdrag?0.55:0.22;ctx.strokeStyle='#8a7a5a';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;
- for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(nextTo(wb,x,y)){const c=Ly.cellC(x,y);rr(c.cx-cs/2+3,c.cy-cs/2+3,cs-6,cs-6,6);ctx.stroke()}
- ctx.restore();
- // the word you are working on (like the NYT crossword app)
- if(bcur){const dx=bdir==='H'?1:0,dy=bdir==='V'?1:0;let sx=bcur.x,sy=bcur.y;while(wb[bk(sx-dx,sy-dy)]!==undefined){sx-=dx;sy-=dy}
-  let cx=sx,cy=sy,n=0;ctx.save();ctx.fillStyle='rgba(255,211,74,.4)';
-  while((wb[bk(cx,cy)]!==undefined||(cx===bcur.x&&cy===bcur.y))&&n++<60){const c=Ly.cellC(cx,cy);rr(c.cx-cs/2+1,c.cy-cs/2+1,cs-2,cs-2,7);ctx.fill();cx+=dx;cy+=dy}
-  ctx.restore()}
- // the letters
- for(const k in wb){const p=bxy(k),c=Ly.cellC(p[0],p[1]),t=g.pool[wb[k]];
-  if(bdrag&&bdrag.src==='board'&&bdrag.moved&&bdrag.idx===wb[k])continue;
-  const st=cellSt[k],glow=st==='bad'?'#d84a4a':st==='wait'?'#e0a000':st==='ok'?'#4fbf5f':null,sz=cs-5;
+ const cs=bcam.cs,AH=bAreaH(),N=W<720,sz=cs-5;
+ // the grid paper fills the screen
+ ctx.fillStyle='#f3ebd0';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(110,140,185,.38)';ctx.lineWidth=1;ctx.beginPath();
+ const gx0=((W/2+(-.5-bcam.ccx)*cs)%cs+cs)%cs,gy0=((AH/2+(-.5-bcam.ccy)*cs)%cs+cs)%cs;
+ for(let x=gx0;x<W;x+=cs){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,H)}
+ for(let y=gy0;y<H;y+=cs){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5)}
+ ctx.stroke();
+ ctx.fillStyle='rgba(70,52,24,.6)';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
+ fit1c('Drag letters. Right-drag to pick a group. Only green words go into the game.',W/2,20,W-20);
+ const P=playableOf(wb),SB=boardStates(wb,P),st=SB.st,F=boardFactors(P,SCORE_MODE);
+ // look up new words only after they stop changing
+ const now=performance.now(),present={};
+ SB.R.words.forEach(w=>{present[w.w]=1;if(bSeen[w.w]===undefined)bSeen[w.w]=now;else if(now-bSeen[w.w]>700&&wordState(w.w)==='wait')ensureDef(w.w)});
+ for(const w in bSeen)if(!present[w])delete bSeen[w];
+ const dragging=bdrag&&bdrag.moved?bdrag:null;
+ for(const k in wb){
+  if(dragging&&((dragging.mode==='tile'&&dragging.key===k)||(dragging.mode==='group'&&bsel[k])))continue;
+  const p=bxy(k),c=bCell(p[0],p[1]),t=g.pool[wb[k]],s0=st[k];
+  const glow=s0==='ok'?'#4fbf5f':s0==='bad'?'#d84a4a':s0==='wait'?'#e0a000':s0==='off'?'#9a9a9a':null;
   tileBox(c.cx-sz/2,c.cy-sz/2,sz,sz,1,glow);tileLetter(t.ch,c.cx,c.cy-1,sz*.62);
-  const f=F.f[k];if(f>1.05&&sz>=32){const label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8;
-   ctx.fillStyle='#ffd34a';rr(c.cx+sz/2-tw+2,c.cy-sz/2-4,tw,Math.max(13,sz*.34),6);ctx.fill();ctx.strokeStyle='#8a6a2a';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,c.cx+sz/2-tw/2+2,c.cy-sz/2-4+Math.max(13,sz*.34)/2+1);ctx.restore()}}
- // the cursor
-  if(bcur){const c=Ly.cellC(bcur.x,bcur.y),onL=wb[bk(bcur.x,bcur.y)]!==undefined;ctx.save();ctx.strokeStyle=GOLD;ctx.lineWidth=3;rr(c.cx-cs/2+1,c.cy-cs/2+1,cs-2,cs-2,8);ctx.stroke();
-   let tx=bcur.x,ty=bcur.y,n=0;const ddx=bdir==='H'?1:0,ddy=bdir==='V'?1:0;while(wb[bk(tx,ty)]!==undefined&&n++<80){tx+=ddx;ty+=ddy}   // the next empty square along the arrow
-   const t=Ly.cellC(tx,ty);
-   if(onL){ctx.fillStyle='rgba(255,211,74,.28)';rr(t.cx-cs/2+1,t.cy-cs/2+1,cs-2,cs-2,8);ctx.fill();ctx.setLineDash([5,4]);ctx.lineWidth=2;rr(t.cx-cs/2+1,t.cy-cs/2+1,cs-2,cs-2,8);ctx.stroke();ctx.setLineDash([])}
-   // a chunky gold arrow with a brown outline, like the wooden tiles
-   const r=cs*.26,bob=Math.sin(performance.now()/260)*cs*.03;ctx.translate(t.cx+(bdir==='H'?bob:0),t.cy+(bdir==='V'?bob:0));if(bdir==='V')ctx.rotate(Math.PI/2);
-   ctx.beginPath();ctx.moveTo(r*1.05,0);ctx.lineTo(-r*.55,-r*.95);ctx.lineTo(-r*.2,0);ctx.lineTo(-r*.55,r*.95);ctx.closePath();
-   ctx.lineJoin='round';ctx.lineWidth=Math.max(2,cs*.07);ctx.strokeStyle='#5a3a1a';ctx.stroke();ctx.fillStyle='#ffd34a';ctx.fill();ctx.restore()}
- if(bdrag&&bdrag.moved){const c=Ly.pxCell(bdrag.x,bdrag.y),tmp=cloneB(wb);if(bdrag.src==='board')delete tmp[bk(bdrag.from.x,bdrag.from.y)];
-  const good=inR(A,bdrag.x,bdrag.y)&&canPlace(tmp,c.x,c.y),cc=Ly.cellC(c.x,c.y);
-  ctx.save();ctx.strokeStyle=good?'#2fa84f':'#d84a4a';ctx.lineWidth=3;rr(cc.cx-cs/2+2,cc.cy-cs/2+2,cs-4,cs-4,8);ctx.stroke();ctx.restore()}
- ctx.restore();
- if(!Object.keys(wb).length){ctx.fillStyle='#a89870';ctx.font=fnt(N?15:19);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Drag a letter here, or start typing.',A.x+A.w/2,A.y+A.h/2)}
- // meanings
- ctx.textAlign='center';ctx.textBaseline='middle';
- if(words.length){const uniq=[...new Set(words)].slice(0,4);ctx.font=fnt(12);
-  if(ok){ctx.fillStyle='#d7e6d5';uniq.forEach((wd,li)=>fit1c(wd.toLowerCase()+' - '+defOf(wd),W/2,Ly.meaningY+8+li*15,Math.min(W-24,720)))}
-  else if(res.state==='wait'){ctx.font=fnt(14,true);ctx.fillStyle=GOLD;ctx.fillText('Checking the dictionary...',W/2,Ly.meaningY+10)}
-  else if(res.state==='bad'){const bad=words.filter(x=>wordState(x)==='bad');ctx.font=fnt(14,true);ctx.fillStyle='#ff9a8a';ctx.fillText('Not a word: '+[...new Set(bad)].slice(0,4).join(', '),W/2,Ly.meaningY+10)}}
- // pills
- const left=Ly.rack.length,items=[],nw=R.words.length;
- if(nw){const sc=scoreBoard(wb),bi=bestInfo(),best=bi.score,nbst=ok&&sc>best&&g.run.words>=1;
-  items.push({t:nw+' word'+(nw===1?'':'s')+' | '+R.inter+' link'+(R.inter===1?'':'s'),bg:'#fbf6e4'});
-  if(F.bm>1.001)items.push({t:'Board x'+F.bm.toFixed(2),bg:'#cfe6ff'});
-  items.push({t:'Score '+sc+(nbst?'  NEW BEST!':''),bg:nbst?GOLD:'#fbf6e4'});
-  if(left===0&&ok)items.push({t:'PERFECT +25%',bg:'#bff0b0'})}
- if(left>0)items.push({t:left+' in rack',bg:'#ece6d2',fg:'#7a6e52'});
- if(items.length)pillRow(items,Ly.statusY,N?12:14);
- // the rack
- ctx.save();ctx.fillStyle='#5a3a1c';rr(Ly.pad,Ly.rackY,W-2*Ly.pad,Ly.rackH,12);ctx.fill();ctx.fillStyle='#7a5430';rr(Ly.pad+3,Ly.rackY+2,W-2*Ly.pad-6,4,2);ctx.fill();ctx.restore();
- if(!Ly.rack.length){ctx.fillStyle='#d9c9a0';ctx.font=fnt(14);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Every letter is on the board!',W/2,Ly.rackY+Ly.rackH/2)}
- Ly.rack.forEach((idx,ti)=>{if(bdrag&&bdrag.src==='rack'&&bdrag.moved&&bdrag.idx===idx)return;const r=Ly.rackRects[ti],t=g.pool[idx];
-  tileBox(r.x,r.y,r.w,r.h,1,t.isNew?'#e0a000':null);tileLetter(t.ch,r.x+r.w/2,r.y+r.h/2-1,r.w*.6);
-  ctx.save();ctx.fillStyle='#4a3410';ctx.font=fnt(Math.max(9,r.w*.24),true);ctx.textAlign='right';ctx.textBaseline='alphabetic';ctx.fillText(PTS[t.ch],r.x+r.w-5,r.y+r.h-5);ctx.restore()});
- if(bdrag&&bdrag.moved){const t=g.pool[bdrag.idx],sz=Math.max(cs,Ly.rs);ctx.save();ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=14;tileBox(bdrag.x-sz/2,bdrag.y-sz/2,sz,sz,1,GOLD);tileLetter(t.ch,bdrag.x,bdrag.y-1,sz*.6);ctx.restore()}
- if(msg){ctx.font=fnt(N?13:15,true);const tw=Math.min(W-16,ctx.measureText(msg).width+22);ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';rr(W/2-tw/2,Ly.msgY-13,tw,26,13);ctx.fill();ctx.restore();
-  ctx.fillStyle='#ffd9a0';ctx.textAlign='center';ctx.textBaseline='middle';fit1(msg,W/2,Ly.msgY,W-30)}
- const lab=N?['Play','Undo','Hint x'+g.hints,'Across/Down','Remove','Keep old']:['Play (Enter)','Undo (Ctrl+Z)','Hint x'+g.hints+' (?)','Across / Down (Space)','Remove letter (Del)','Keep old (Esc)'];
- Ly.bt.forEach((r,i)=>woodBtn(r,lab[i],{hot:i===0&&(ok||false),dim:(i===2&&g.hints<=0)||(i===1&&!bhist.length)}))}
+  if(s0==='ok'&&F.f[k]>1.05&&sz>=32){const f=F.f[k],label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8,bh=Math.max(13,sz*.34);
+   ctx.fillStyle='#ffd34a';rr(c.cx+sz/2-tw+2,c.cy-sz/2-4,tw,bh,6);ctx.fill();ctx.strokeStyle='#8a6a2a';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,c.cx+sz/2-tw/2+2,c.cy-sz/2-4+bh/2+1);ctx.restore()}
+  if(bsel[k]){ctx.save();ctx.fillStyle='rgba(70,130,255,.22)';rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.fill();ctx.setLineDash([5,4]);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2.5;rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore()}}
+ // what you are dragging
+ if(dragging){
+  if(dragging.mode==='tile'){
+   const c=bPx(dragging.x,dragging.y),cc=bCell(c.x,c.y);
+   ctx.save();ctx.strokeStyle=inR(bReady(),dragging.x,dragging.y)?'#d84a4a':'#2fa84f';ctx.lineWidth=3;ctx.setLineDash([6,4]);rr(cc.cx-sz/2,cc.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore();
+   tileBox(dragging.x-sz/2-2,dragging.y-sz/2-4,sz+4,sz+4,.95,GOLD);tileLetter(g.pool[dragging.idx].ch,dragging.x,dragging.y-4,sz*.66)}
+  else if(dragging.mode==='group'){
+   const c=bPx(dragging.x,dragging.y),dx=c.x-dragging.anchor.x,dy=c.y-dragging.anchor.y,keys=Object.keys(bsel).filter(k=>wb[k]!==undefined);
+   let good=!inR(bReady(),dragging.x,dragging.y);
+   keys.forEach(k=>{const p=bxy(k),to=bk(p[0]+dx,p[1]+dy);if(wb[to]!==undefined&&!bsel[to])good=false});
+   keys.forEach(k=>{const p=bxy(k),cc=bCell(p[0]+dx,p[1]+dy);ctx.save();ctx.strokeStyle=good?'#2fa84f':'#d84a4a';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);rr(cc.cx-sz/2,cc.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore()});
+   const ox=dragging.x-dragging.sx,oy=dragging.y-dragging.sy;
+   keys.forEach(k=>{const p=bxy(k),c0=bCell(p[0],p[1]);tileBox(c0.cx-sz/2+ox,c0.cy-sz/2+oy,sz,sz,.92,GOLD);tileLetter(g.pool[wb[k]].ch,c0.cx+ox,c0.cy+oy-1,sz*.62)})}
+  else if(dragging.mode==='box'){
+   const x0=Math.min(dragging.sx,dragging.x),y0=Math.min(dragging.sy,dragging.y),w=Math.abs(dragging.x-dragging.sx),h=Math.abs(dragging.y-dragging.sy);
+   ctx.save();ctx.fillStyle='rgba(70,130,255,.16)';ctx.fillRect(x0,y0,w,h);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(x0,y0,w,h);ctx.restore()}}
+ // the only button
+ const rb=bReady(),has0=!bEmpty(P);
+ woodBtn(rb,'Ready',{hot:has0,size:24});
+ if(has0){ctx.fillStyle='rgba(60,45,20,.75)';ctx.font=fnt(N?12:15,true);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Board x'+F.bm.toFixed(2),rb.x+rb.w+12,rb.y+rb.h/2)}
+ if(msg){ctx.fillStyle='#8a2a1a';ctx.font=fnt(15,true);ctx.textAlign='center';ctx.textBaseline='middle';fit1c(msg,W/2,rb.y-14,W-20)}}
 // ================= UI: one cohesive "classroom" look =================
 // Chalkboard menus, notebook-paper play field, wooden tiles and buttons, cream index cards, one handwriting font.
 const FONT='"Patrick Hand","Segoe Print","Comic Sans MS",Georgia,serif';
@@ -1135,7 +1125,7 @@ let howPage=0,howBack='start';
 const HOWTO=[
  {t:'You are a crossword!',l:['Your hero is a crossword in the middle of the screen. It shoots by itself.','Move with WASD or the arrow keys. On a phone, drag your finger.','If a number touches ANY of your letters, you lose health. Small, tight crosswords are hard to hit!','Kill numbers to drop gems. Collect gems to level up.'],demo:['GO']},
  {t:'Letters are weapons',l:['Every level-up, pick 1 of 3 letters. It goes in your rack.','Every letter has its own power, and it comes out of THAT letter:','flames from an F, bombs from a B, lightning from a Z, an orbiting ball from an O, a shockwave from a W.'],demo:['FBZOW']},
- {t:'Build a crossword',l:['Drag letters from your rack onto the board, or just type.','Put letters anywhere, even off to the side. To play, everything must connect and every word must be real.','Tap a letter to pick it, tap it again to switch between across and down, like a crossword app.'],grid:['.P.','BOW','.O.','.L.'],hl:[]},
+ {t:'Build a crossword',l:['New letters wait on the grid below your crossword. Drag them next to your words.','Right-drag across letters to pick a group, then drag the group to move it.','Press Ready. Only real words that connect (green) go into the game. The rest wait for your next level-up.'],grid:['.P.','BOW','.O.','.L.'],hl:[]},
  {t:'Connections are power',l:['A letter that is in two words counts double. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Press Hint (?) to add the best word to your crossword for you.'],grid:['.P.','BOW','.O.','.L.'],hl:[[1,1]]},
  {t:'Big numbers and bosses',l:['Multiples of 10 get special powers (2 is fast, 7 dashes, 9 poisons...).','Bosses are HUGE numbers, like 1260. They get faster the longer they live.','Gold arrows at the edge point to hints (?), rerolls and free letters.'],demo:['BOSS']},
  {t:'Daily challenge',l:['Everybody gets the same starting word each day.','Play it, then press Share to send your score to friends.','Your bests are saved in this browser. Beat them!'],demo:['DAY']}];
