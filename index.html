@@ -1052,12 +1052,17 @@ function drawLevel(){
   ctx.fillStyle='#8a7a5a';ctx.font=fnt(13,true);ctx.fillText(String(i+1),r.x+14,r.y+r.h-16);
   ctx.restore();
   if(c.taken){ctx.fillStyle='#fff';ctx.font=fnt(24,true);ctx.textAlign='center';ctx.fillText('Taken',r.x+r.w/2,r.y+r.h/2)}});
- // your letters (bright = in your current words)
- const sz=N?34:40,gap=6,n=g.pool.length,per=Math.max(1,Math.floor((W-24)/(sz+gap))),top=Math.min(Lv.trayTop,H-30-Math.ceil(n/per)*(sz+gap)-6);
- ctx.fillStyle='#d9d2bd';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
- fit1('Your letters (bright = in your words'+(g.words.length?': '+g.words.join(' + '):'')+')',W/2,top-12,W-16);
- g.pool.forEach((t,i)=>{const row=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-row*per),x=(W-(inRow*(sz+gap)-gap))/2+col*(sz+gap),y=top+row*(sz+gap);
-  const inW=g.sel.includes(i);tileBox(x,y,sz,sz,inW?1:.45,inW?'#e0a000':null);tileLetter(t.ch,x+sz/2,y+sz/2,sz*.6,inW?1:.45)})}
+  // your crossword, so you can see where a new letter might fit
+  const used=new Set(Object.values(g.board)),loose=g.pool.map((t,i)=>i).filter(i=>!used.has(i));
+  const top=Lv.trayTop-8,lsz=N?22:26,looseH=loose.length?lsz+22:0,availH=H-12-top-looseH-18;
+  ctx.fillStyle='#d9d2bd';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
+  fit1c('Your crossword'+(g.words.length?': '+g.words.join(' + '):''),W/2,top,W-16);
+  if(!bEmpty(g.board)&&availH>20){const bb=bBounds(g.board),cols=bb.x1-bb.x0+1,rows=bb.y1-bb.y0+1;
+   const cs=Math.max(7,Math.min(N?26:32,(W-24)/cols,availH/rows)),F=boardFactors(g.board,SCORE_MODE);
+   drawMini(g.board,W/2-cols*cs/2,top+14,cs,F)}
+  if(loose.length){const y=H-10-lsz,gp=4,per=Math.max(1,Math.floor((W-24)/(lsz+gp))),shown=loose.slice(0,per),x0=(W-(shown.length*(lsz+gp)-gp))/2;
+   ctx.fillStyle='#bfb59a';ctx.font=fnt(N?12:13);ctx.textAlign='center';ctx.fillText('Waiting to be placed',W/2,y-10);
+   shown.forEach((i,n)=>{tileBox(x0+n*(lsz+gp),y,lsz,lsz,.6,null);tileLetter(g.pool[i].ch,x0+n*(lsz+gp)+lsz/2,y+lsz/2,lsz*.6,.7)})}}
 
 // ---------- end screen ----------
 function endBtns(){return rowButtons(3,H-12)}
@@ -1170,7 +1175,7 @@ function drawHUD(){
   ctx.fillStyle=g.bossKills>b.bosses?'#b8860b':INK;ctx.fillText('Bosses '+g.bossKills+' / '+b.bosses,px+10,py+36);
   ctx.fillStyle=INK;ctx.fillText('Level '+g.level+' / '+b.level,px+10,py+56)}
  // meanings of your words
- if(g.words.length){ctx.fillStyle='#4a3a28';ctx.font=fnt(N?12:14);ctx.textAlign='center';ctx.textBaseline='middle';
+ if(g.words.length&&state==='play'){ctx.fillStyle='#4a3a28';ctx.font=fnt(N?12:14);ctx.textAlign='center';ctx.textBaseline='middle';
   g.words.slice(-3).forEach((wd,li,arr)=>{ensureDef(wd);fit1(wd.toLowerCase()+' - '+defOf(wd),W/2,H-22-(arr.length-1-li)*16,Math.min(W-16,720))})}}
 function pauseLetters(){
  if(!g.sel.length)return;const N=W<720,y0=N?H/2+150:H/2+40,xL=N?10:20;ctx.textAlign='left';ctx.textBaseline='middle';ctx.font=fnt(N?12:14,true);ctx.fillStyle='#ffd34a';
