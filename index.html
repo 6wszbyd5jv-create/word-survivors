@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Word Survivors</title>
@@ -16,43 +16,74 @@ let W,H,DPR=1;function fit(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerW
 
 // ---------- Letters. c = tint. n = that letter's level. ----------
 const LETTERS={
- A:{c:'#ff5a4a',name:'Attack',desc:'+25% damage. Shots glow red and grow.',f:(s,n)=>s.dmg*=1+.25*n},
- B:{c:'#ff9a3c',name:'Bomb',desc:'This letter lobs bombs at nearby numbers.',f:()=>0},
- C:{c:'#ff4fb0',name:'Crit',desc:'+12% chance for double damage.',f:(s,n)=>s.crit+=.12*n},
- D:{c:'#5a8cff',name:'Defense',desc:'Take 8% less damage. Blue ring.',f:(s,n)=>s.armor=Math.min(.6,s.armor+.08*n)},
- E:{c:'#ffd34a',name:'Extra',desc:'+1 shot. Shots fan out like a shotgun.',f:(s,n)=>s.shots+=n},
+ A:{c:'#ff5a4a',name:'Aggregate',desc:'Pull gems from 35% farther. Purple ring.',f:(s,n)=>s.magnet*=1+.35*n},
+ B:{c:'#ff9a3c',name:'Bomb',desc:'Lobs a bomb that blasts a small area.',f:()=>0},
+ C:{c:'#ff4fb0',name:'Comet',desc:'A slow fireball that bursts into sparks.',f:()=>0},
+ D:{c:'#5a8cff',name:'Disc',desc:'A spinning disc that flies out and comes back.',f:()=>0},
+ E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health. Thick outline.',f:(s,n)=>s.maxHp+=20*n},
  F:{c:'#ff7a1a',name:'Flame',desc:'This letter breathes fire at nearby numbers.',f:()=>0},
- G:{c:'#f4d03f',name:'Gems',desc:'Gems give 30% more xp.',f:(s,n)=>s.xpMul+=.3*n},
- H:{c:'#4fe08a',name:'Health',desc:'Heal 1 HP per second. Green glow.',f:(s,n)=>s.regen+=n},
- I:{c:'#6fe6ff',name:'Ice',desc:'Numbers move 10% slower. Icy shots.',f:(s,n)=>s.slow=Math.min(.6,s.slow+.1*n)},
- J:{c:'#ffffff',name:'Jet',desc:'Faster shots with streaks.',f:(s,n)=>s.bspeed*=1+.2*n},
- K:{c:'#c8b8a0',name:'Knock',desc:'Heavy shots push numbers back.',f:(s,n)=>s.knock+=12*n},
- L:{c:'#d02050',name:'Leech',desc:'Heal 1 HP per kill.',f:(s,n)=>s.leech+=n},
- M:{c:'#b070ff',name:'Magnet',desc:'Pull gems from 35% farther. Purple ring.',f:(s,n)=>s.magnet*=1+.35*n},
+ G:{c:'#f4d03f',name:'Gas',desc:'Leaves a poison cloud that grows.',f:()=>0},
+ H:{c:'#4fe08a',name:'Holy water',desc:'Splashes a burning puddle on a number.',f:()=>0},
+ I:{c:'#6fe6ff',name:'Impatience',desc:'Move 12% faster. Leaves a trail.',f:(s,n)=>s.speed*=1+.12*n},
+ J:{c:'#ffffff',name:'Javelin',desc:'A long spear that pierces everything.',f:()=>0},
+ K:{c:'#c8b8a0',name:'Kunai',desc:'Throws 3 fast knives.',f:()=>0},
+ L:{c:'#d02050',name:'Laser',desc:'A long beam that hits every number in a line.',f:()=>0},
+ M:{c:'#b070ff',name:'Missile',desc:'A homing missile that blows up.',f:()=>0},
  N:{c:'#ffa040',name:'Nova',desc:'A burning ring around this letter hurts numbers.',f:()=>0},
- O:{c:'#c090ff',name:'Orbit',desc:'An orb circles this letter.',f:()=>0},
- P:{c:'#9fd0ff',name:'Pierce',desc:'Shots go through 1 more. Long spears.',f:(s,n)=>s.pierce+=n},
- Q:{c:'#e070ff',name:'Quad',desc:'Crits hit +50% harder.',f:(s,n)=>s.critMul+=.5*n},
- R:{c:'#80ff80',name:'Range',desc:'Shoot 15% farther.',f:(s,n)=>s.range*=1+.15*n},
- S:{c:'#ffe860',name:'Speed',desc:'Move 12% faster. Leaves a trail.',f:(s,n)=>s.speed*=1+.12*n},
- T:{c:'#c8903c',name:'Tough',desc:'+20 max health. Thick outline.',f:(s,n)=>s.maxHp+=20*n},
- U:{c:'#60c0ff',name:'Ward',desc:'A bubble blocks a hit, then recharges.',f:(s,n)=>s.shield+=n},
- V:{c:'#c03030',name:'Vanquish',desc:'+25% damage to big numbers.',f:(s,n)=>s.vsBig+=.25*n},
+ O:{c:'#c090ff',name:'Outlast',desc:'Heal 1 HP per second. Green glow.',f:(s,n)=>s.regen+=n},
+ P:{c:'#9fd0ff',name:'Plasma',desc:'A slow ball that grinds through numbers.',f:()=>0},
+ Q:{c:'#e070ff',name:'Quills',desc:'Shoots 8 spikes in a circle.',f:()=>0},
+ R:{c:'#80ff80',name:'Ricochet',desc:'A shot that bounces from number to number.',f:()=>0},
+ S:{c:'#ffe860',name:'Shotgun',desc:'A short blast of 6 pellets.',f:()=>0},
+ T:{c:'#c8903c',name:'Trap',desc:'Drops mines that blow up when touched.',f:()=>0},
+ U:{c:'#60c0ff',name:'Untouchable',desc:'A bubble blocks a hit, then recharges.',f:(s,n)=>s.shield+=n},
+ V:{c:'#c03030',name:'Vortex',desc:'A whirlpool pulls numbers in and hurts them.',f:()=>0},
  W:{c:'#e0e0e0',name:'Wave',desc:'This letter sends out a shockwave that pushes numbers away.',f:()=>0},
- X:{c:'#ff90e0',name:'Cross',desc:'+1 shot fired backward.',f:(s,n)=>s.back+=n},
- Y:{c:'#a0ff60',name:'Yearn',desc:'Level up sooner.',f:(s,n)=>s.needMul*=Math.pow(.92,n)},
+ X:{c:'#ff90e0',name:'Cross',desc:'Fires 4 shots in an X.',f:()=>0},
+ Y:{c:'#a0ff60',name:'Yo-yo',desc:'Two orbs circle wide around this letter.',f:()=>0},
  Z:{c:'#fff060',name:'Zap',desc:'Lightning strikes from this letter.',f:()=>0},
 };
+// ---------- Weapons: every consonant is a different weapon that comes out of its own letter ----------
+function wd(m,l){return m*l.f*s.dmg}
+function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg},o))}
+function blast(x,y,r,dmg,col){g.fx.push({ring:1,x,y,t:.35,max:.35,r,col});
+ for(let i=0;i<12;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(x,y,Math.cos(a)*v,Math.sin(a)*v,.4,col,3)}
+ for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+er(e)*.4)hurtEnemy(e,dmg)}
+function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b.dmg,b.col);
+ if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff9ad0',dmg:b.spark})}
+function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
+const WPN={
+ B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*1.5})},
+ C:{cd:3,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,dmg:wd(10,l),spark:wd(3,l)})},
+ D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,col:'#8ab0ff',dmg:wd(3,l),nodecay:1,kb:2})},
+ G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
+ H:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:65,t:4,max:4,dps:wd(8,l),kind:'holy'})},
+ J:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',dmg:wd(12,l),nodecay:1,kb:6})},
+ K:{cd:1.1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',dmg:wd(1.4,l)})}},
+ L:{cd:2.6,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
+  for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9)hurtEnemy(e,wd(8,l))}
+  g.fx.push({beam:1,x1:x,y1:y,x2:x+dx*len,y2:y+dy*len,t:.2,max:.2})}},
+ M:{cd:2.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,boom:46,dmg:wd(7,l)})},
+ P:{cd:3.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',dmg:wd(2.5,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
+ Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',dmg:wd(2.8,l)})}},
+ R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#80ff80',bounce:3+Math.floor(l.f),dmg:wd(3,l),nodecay:1})},
+ S:{cd:1.5,rng:.55,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ffe860',dmg:wd(1.5,l),kb:8})}},
+ T:{cd:3.5,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;const a=aimAt(x,y,t),d=Math.min(150,Math.hypot(t.x-x,t.y-y))*.6;g.mines.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t:14,arm:.7,dmg:wd(10,l)})}},
+ V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
+ W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*1.3,hit:new Set()})},
+ X:{cd:1.4,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff90e0',dmg:wd(4,l)})}},
+ Z:{cd:1.8,rng:1.2,fn:(l,x,y)=>{const c=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<s.range*1.2);if(c.length){const e=c[Math.floor(Math.random()*c.length)];hurtEnemy(e,wd(6,l));g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:x,fy:y})}}}
+};
 const VOWELS='AEIOU';
-const DMG_LETTERS='EBFNOWZ';   // the only letters that hurt numbers by themselves at the start
+const DMG_LETTERS='BCDFGHJKLMNPQRSTVWXYZ';   // every consonant is a weapon; vowels only keep you alive
 function canHurt(w){return w.split('').some(ch=>DMG_LETTERS.includes(ch))}
-const BAG='EEEAAAIIIOOOUURRSSTTNNLLDDGGBCMPFHVWYKJXQZ';
+const BAG='EEEAAIIOOUUBCDDFGHJKLLMMNNPPQRRSSTTVWXYZ';
 const WORDS3=('THE AND CAT DOG SUN RUN FUN BIG RED TOP HOT ARM EAR EYE LEG BOX CUP PEN BAG BED BUS CAR '+
  'DAY FLY GUN HAT ICE JAR KEY LID MAP NET OIL PIG RAT SAD TEN WAR YES ZOO JET AXE OAK WIN FOX SKY '+
  'ART BAT COW DIG EGG FAN GEM HIT INK JOY LAB MUD NUT OWL PAN SEA TAP VAN WAX ZIP TOE').split(' ');
 const BOSS_GOAL=5;   // you win by defeating this many bosses (there is no timer)
-const BASE={dmg:3,range:360,rate:2,shots:0,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:120,crit:0,critMul:2,armor:0,
- regen:0,slow:0,bspeed:420,knock:0,leech:0,aura:0,orbs:0,vsBig:0,back:0,needMul:1,shield:0,zap:0,xpMul:1};
+const BASE={dmg:5,range:360,rate:2,shots:0,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:160,crit:0,critMul:2,armor:0,
+ regen:.5,slow:0,bspeed:420,knock:0,leech:0,aura:0,orbs:0,vsBig:0,back:0,needMul:1,shield:0,zap:0,xpMul:1};
 const WIN_TIME=300,MAXLVL=5;
 let g,keys={},touch=null,state='play',choices=[],typed=[],msg='',s={...BASE};
 let paused=false,muted=false,AC=null;const sfxT={};
@@ -102,7 +133,7 @@ function endRun(st){
 
 function reset(){
  paused=false;
- g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
+ g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
   xp:0,xpTotal:0,bossKills:0,endless:true,run:{words:0,longestW:'',longestLen:0,bestW:'',bestS:0,bigKill:0},lastScore:0,need:needFor(1),level:1,t:0,cd:0,spawn:0,enemies:[],bullets:[],gems:[],fx:[],parts:[],bombs:[],trail:[],hurt:0,kills:0,
   zapT:0,shieldT:0,shieldUp:true,orbA:0,bombT:1,whipT:1,whipSide:1,trailT:0,heroDef:''};
  recompute(true);
@@ -260,7 +291,7 @@ function openLevel(){
  while(picks.length<3)take(BAG.split(""));   // the rest are new letters when possible
  for(let i=picks.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]]}g.picksLeft=1;g.picksTotal=1;   // one letter per level
  choices=picks.map(L=>{const o=g.pool.find(t=>t.ch===L);
-  return {taken:false,letter:L,title:LETTERS[L].name,text:LETTERS[L].desc,tag:VOWELS.includes(L)?'Vowel':''}});
+  return {taken:false,letter:L,title:LETTERS[L].name,text:LETTERS[L].desc,tag:VOWELS.includes(L)?'Survival':'Weapon'}});
  state='level'}
 function reroll(){if(g.rerolls>0&&g.picksLeft===g.picksTotal){g.rerolls--;g.rerollsUsed=(g.rerollsUsed||0)+1;beep(400,.08,'triangle',.05);openLevel()}}
 function pickChoice(i){ // you now take TWO of the three letters
@@ -425,15 +456,15 @@ function draw(){
    ctx.save();ctx.translate(sx(gx*CELL+30+(h>>>4)%360),sy(gy*CELL+30+(h>>>12)%360));ctx.rotate(((h>>>2)%30-15)*.012);
    ctx.fillText(DOODLES[(h>>>20)%DOODLES.length],0,0);ctx.restore()}
   ctx.restore()}
- ring(cx,cy,s.range,has('R')?'#2a9a2a':'#000000',1,has('R')?.35:.1);
- if(has('M'))ring(cx,cy,s.magnet,'#b070ff',1,.3);
- if(has('H')){ring(cx,cy,Math.min(g.boardR,110)+6+Math.sin(T*4)*3,'#4fe08a',2,.5)}
- if(s.armor)ring(cx,cy,Math.min(g.boardR,110)+12,'#5a8cff',1+s.armor*20,.6);
+ ring(cx,cy,s.range,'#000000',1,.08);
+ if(has('A'))ring(cx,cy,s.magnet,'#b070ff',1,.3);
+ if(has('O')){ring(cx,cy,Math.min(g.boardR,110)+6+Math.sin(T*4)*3,'#4fe08a',2,.5)}
+ 
  for(const q of g.trail){ctx.globalAlpha=q.t;ctx.fillStyle='#d4a800';ctx.beginPath();ctx.arc(sx(q.x),sy(q.y),6,0,6.283);ctx.fill()}ctx.globalAlpha=1;
  for(const q of g.gems){if(q.heart){ctx.fillStyle='#ff5a7a';ctx.font='bold 18px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.fillText('\u2665',sx(q.x),sy(q.y));continue}
-  ctx.fillStyle=has('G')?'#d4a800':'#1aa7b5';const r=has('G')?5:3.5;ctx.fillRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2);ctx.strokeStyle='#2a2a2a';ctx.strokeRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2)}
+  ctx.fillStyle='#1aa7b5';const r=3.5;ctx.fillRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2);ctx.strokeStyle='#2a2a2a';ctx.strokeRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2)}
  if(g.t<5){ctx.fillStyle='#222';ctx.globalAlpha=Math.min(1,(5-g.t));ctx.font='16px "Patrick Hand",Georgia';ctx.textAlign='center';
-  ctx.fillText('Move with WASD, arrows, or drag. Your crossword shoots by itself. How long can it last?',W/2,H/2+90);ctx.globalAlpha=1}
+  ctx.fillText('Move with WASD, arrows, or drag. Every consonant is a weapon. Vowels keep you alive. How long can it last?',W/2,H/2+90);ctx.globalAlpha=1}
  for(const p of g.pickups){const px=sx(p.x),py=sy(p.y)+Math.sin(p.t*3)*4;
   if(px<-40||px>W+40||py<-40||py>H+40)continue;
   ring(px,py,26+Math.sin(p.t*4)*3,'#e0a000',2,.5);tileBox(px-17,py-17,34,34,1,'#e0a000');
@@ -441,7 +472,11 @@ function draw(){
   else{ctx.save();ctx.font='bold 22px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=p.kind==='hint'?'#2a7acf':'#2a9a2a';
    ctx.lineWidth=3;ctx.strokeStyle='#3a2a10';const sym=p.kind==='hint'?'?':'\u21bb';ctx.strokeText(sym,px,py);ctx.fillText(sym,px,py);ctx.restore()}
   ctx.save();ctx.font='bold 10px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.fillStyle='#4a3410';ctx.fillText(p.kind==='letter'?'LETTER':p.kind==='hint'?'HINT':'REROLL',px,py+30);ctx.restore()}
- for(const b of g.bullets){const l=Math.hypot(b.vx,b.vy);
+ for(const z of g.zones){const k=Math.max(0,z.t/z.max);ctx.save();ctx.globalAlpha=(.2+.12*Math.sin(g.t*6))*Math.min(1,k*3);ctx.fillStyle=z.kind==='gas'?'#7ac43a':z.kind==='holy'?'#7ad0ff':'#8a5ae0';
+   ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r,0,6.283);ctx.fill();ctx.globalAlpha=.6*Math.min(1,k*3);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;ctx.stroke();
+   if(z.kind==='vortex'){for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r*(.3+.2*i),g.t*5+i*2,g.t*5+i*2+2.4);ctx.stroke()}}ctx.restore()}
+  for(const m of g.mines){ctx.fillStyle='#444';ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),7,0,6.283);ctx.fill();ctx.fillStyle=m.arm>0?'#aa9':(Math.sin(g.t*8)>0?'#f33':'#822');ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),3,0,6.283);ctx.fill()}
+  for(const b of g.bullets){const l=Math.hypot(b.vx,b.vy)||1;
   ctx.strokeStyle=b.col;ctx.lineWidth=b.r*2;ctx.lineCap='round';ctx.beginPath();
   ctx.moveTo(sx(b.x),sy(b.y));ctx.lineTo(sx(b.x)-b.vx/l*b.r*3*b.len,sy(b.y)-b.vy/l*b.r*3*b.len);ctx.stroke()}
  ctx.lineWidth=1;
@@ -479,7 +514,8 @@ function draw(){
  drawCrossword(cx,cy);
  ctx.font='bold 16px "Patrick Hand",Georgia';
  for(const f of g.fx){
-  if(f.bolt){ctx.strokeStyle='#e0b000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(f.fx),sy(f.fy));
+  if(f.beam){ctx.globalAlpha=Math.max(0,f.t/f.max);ctx.lineCap='round';ctx.strokeStyle='#ff4a6a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;continue}
+   if(f.bolt){ctx.strokeStyle='#e0b000';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(sx(f.fx),sy(f.fy));
    const mx=(f.fx+f.x)/2+(Math.random()-.5)*30,my=(f.fy+f.y)/2+(Math.random()-.5)*30;ctx.lineTo(sx(mx),sy(my));ctx.lineTo(sx(f.x),sy(f.y));ctx.stroke();ctx.lineWidth=1;continue}
   if(f.ring){const k=1-f.t/f.max;ring(sx(f.x),sy(f.y),f.r*k,f.col,4,1-k);continue}
   if(f.whip){const k=1-f.t/f.max;ctx.globalAlpha=(1-k)*.7;ctx.fillStyle='#555';ctx.beginPath();
@@ -576,7 +612,7 @@ function confirmStart(){
  ensureDef(w);const st=wordState(w);
  if(st==='wait'){msg='Checking the dictionary... press Enter again in a second';return}
  if(st==='bad'){msg='"'+w+'" has no dictionary entry';return}
-  if(!canHurt(w)){msg='Your word needs a letter that hurts: E B F N O W Z';return}
+  if(!canHurt(w)){msg='Your word needs a consonant (vowels are not weapons)';return}
  g.pool=startL.map(ch=>({ch,lvl:1}));g.board={'0,0':0,'1,0':1,'2,0':2};g.starter=false;
  recompute(true);g.hp=s.maxHp;g.heroDef=w;msg='';state='play';recordWord();
  for(let i=0;i<7;i++)spawnEnemy(200+Math.random()*160)}
@@ -593,48 +629,51 @@ function update(dt){
  if(touch){dx=touch.x-touch.sx;dy=touch.y-touch.sy;const m=Math.hypot(dx,dy);if(m>8){const k=Math.min(1,m/40);dx=dx/m*k;dy=dy/m*k}else dx=dy=0}
  const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
  g.x+=dx*s.speed*dt;g.y+=dy*s.speed*dt;
- if(has('S')){g.trailT-=dt;if(g.trailT<=0&&(dx||dy)){g.trailT=.04;g.trail.push({x:g.x,y:g.y,t:.4})}}
+ if(has('I')){g.trailT-=dt;if(g.trailT<=0&&(dx||dy)){g.trailT=.04;g.trail.push({x:g.x,y:g.y,t:.4})}}
  for(const q of g.trail)q.t-=dt;g.trail=g.trail.filter(q=>q.t>0);
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
  g.spawn-=dt;
  if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/60);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
- // main shots come out of the letters closest to the target
- g.cd-=dt;
- if(g.cd<=0){
-  const near=nearest(s.range).sort((p,q)=>(q.e.boss?1:0)-(p.e.boss?1:0));
-  if(near.length){
-   const tgt=near[0].e,col=s.slow?'#2aa8d8':has('A')?'#e03a2a':has('K')?'#8a7a60':'#e0a000';
-   const r=Math.min(9,4+(s.dmg-1.2)*1.2+(has('K')?2:0)),len=(s.pierce?1.4:1)*(s.bspeed>430?1.5:1);
-   const shotsN=Math.floor(s.shots+.001),backN=Math.floor(s.back+.001);
-   const byD=g.lets.map(l=>({l,d:Math.hypot(g.x+l.dx-tgt.x,g.y+l.dy-tgt.y)})).sort((a,b)=>a.d-b.d);
-   const fire=(l,a)=>g.bullets.push({x:g.x+l.dx,y:g.y+l.dy,vx:Math.cos(a)*s.bspeed,vy:Math.sin(a)*s.bspeed,life:s.range/s.bspeed,pierce:Math.floor(s.pierce+.001),hit:new Set(),col,r,len});
-   for(let i=0;i<shotsN;i++){const l=byD[i%byD.length].l,a=Math.atan2(tgt.y-(g.y+l.dy),tgt.x-(g.x+l.dx))+(shotsN>1?(i-(shotsN-1)/2)*.08:0);fire(l,a)}
-   for(let i=0;i<backN;i++){const l=byD[byD.length-1-(i%byD.length)].l,a=Math.atan2(tgt.y-g.y,tgt.x-g.x)+Math.PI+(backN>1?(i-(backN-1)/2)*.15:0);fire(l,a)}
-   g.cd=1/s.rate}}
- for(const b of g.bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
-  for(const e of g.enemies){if(e.hp>0&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<er(e)+b.r){
-   const l=Math.hypot(b.vx,b.vy),a=hurtEnemy(e,s.dmg*(b.mul||1));b.hit.add(e);sfx('hit',200+Math.random()*80,.04,'square',.02,60);
-   if(!(e.ab&&e.ab.includes(8))){e.x+=b.vx/l*(4+s.knock);e.y+=b.vy/l*(4+s.knock)}
-   for(let i=0;i<5;i++){const an=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*2.2,v=80+Math.random()*100;part(b.x,b.y,Math.cos(an)*v,Math.sin(an)*v,.22,b.col,2.5)}
-   g.fx.push({x:e.x,y:e.y-8,t:.3,txt:a>=10?Math.round(a):a.toFixed(1),dmg:1});
-   b.mul=(b.mul||1)*.85;
-   if(b.pierce--<=0){b.life=0;break}}}}
- g.bullets=g.bullets.filter(b=>b.life>0);
- // letter powers: every weapon comes out of ITS letter
- g.orbA+=dt*3;
- for(const l of g.lets){const lx=g.x+l.dx,ly=g.y+l.dy;
-  if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len);
-   if(tg){const a0=Math.atan2(tg.y-ly,tg.x-lx);
-    for(let i=0;i<3;i++){const a=a0+(Math.random()-.5)*.8,v=170+Math.random()*120;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len/v,Math.random()<.5?'#ff7a1a':'#ffd34a',3+Math.random()*4)}
-    for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*dt}}}}
-  else if(l.ch==='B'){l.t1-=dt;if(l.t1<=0){l.t1=3;const tg=nearestTo(lx,ly,s.range*1.3);if(tg)g.bombs.push({x:lx,y:ly,tx:tg.x,ty:tg.y,t:.5,f:l.f})}}
-  else if(l.ch==='Z'){l.t2-=dt;if(l.t2<=0){l.t2=2;const c=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-lx,e.y-ly)<s.range*1.2);
-   if(c.length){const e=c[Math.floor(Math.random()*c.length)];hurtEnemy(e,4*l.f*s.dmg);g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:lx,fy:ly})}}}
-  else if(l.ch==='O'){const a=g.orbA+l.ph,ox=lx+Math.cos(a)*CELL*1.15,oy=ly+Math.sin(a)*CELL*1.15;
-   for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-ox,e.y-oy)<22){hurtEnemy(e,2*l.f*s.dmg);e.oh=.4}}
-  else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=3*l.f*s.dmg*dt*.5}
-  else if(l.ch==='W'){l.t1-=dt;if(l.t1<=0){l.t1=2.8;g.waves.push({x:lx,y:ly,r:0,R:130+14*l.f,f:l.f,hit:new Set()})}}}
+  // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
+  for(const b of g.bullets){
+   if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const na=cur+Math.max(-4*dt,Math.min(4*dt,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
+   if(b.turn&&!b.turned&&b.life<b.turn){b.vx=-b.vx;b.vy=-b.vy;b.turned=1;b.hit=new Set()}
+   if(b.rehit){b.rt-=dt;if(b.rt<=0){b.hit=new Set();b.rt=b.rehit}}
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+   for(const e of g.enemies){if(e.hp>0&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<er(e)+b.r){
+    if(b.boom){bulletBoom(b);break}
+    const l=Math.hypot(b.vx,b.vy)||1,a=hurtEnemy(e,b.dmg*b.mul);b.hit.add(e);sfx('hit',200+Math.random()*80,.04,'square',.02,60);
+    if(!(e.ab&&e.ab.includes(8))){const kb=b.kb==null?4:b.kb;e.x+=b.vx/l*kb;e.y+=b.vy/l*kb}
+    for(let i=0;i<4;i++){const an=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*2.2,v=80+Math.random()*100;part(b.x,b.y,Math.cos(an)*v,Math.sin(an)*v,.22,b.col,2.5)}
+    g.fx.push({x:e.x,y:e.y-8,t:.3,txt:a>=10?Math.round(a):a.toFixed(1),dmg:1});
+    if(!b.nodecay)b.mul*=.85;
+    if(b.bounce>0){b.bounce--;let nx=null,bd=340;for(const o of g.enemies){if(o.hp<=0||b.hit.has(o))continue;const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<bd){bd=d;nx=o}}
+     if(nx){const sp=Math.hypot(b.vx,b.vy),aa=Math.atan2(nx.y-b.y,nx.x-b.x);b.vx=Math.cos(aa)*sp;b.vy=Math.sin(aa)*sp;b.life=Math.max(b.life,.7);break}
+     b.life=0;break}
+    if(b.pierce--<=0){b.life=0;break}}}}
+  for(const b of g.bullets)if(b.life<=0&&b.boom&&!b.done)bulletBoom(b);
+  g.bullets=g.bullets.filter(b=>b.life>0);
+  // letter powers: every weapon comes out of ITS letter
+  const cm=s.rate/2;   // weapons get a bit faster as you level up
+  g.orbA+=dt*3;
+  for(const l of g.lets){const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch];
+   if(w){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,(w.rng||1)*s.range);if(tg){w.fn(l,lx,ly,tg);l.t1=w.cd}else l.t1=.15}}
+   else if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len);
+    if(tg){const a0=Math.atan2(tg.y-ly,tg.x-lx);
+     for(let i=0;i<3;i++){const a=a0+(Math.random()-.5)*.8,v=170+Math.random()*120;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len/v,Math.random()<.5?'#ff7a1a':'#ffd34a',3+Math.random()*4)}
+     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*dt}}}}
+   else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=4*l.f*s.dmg*dt}
+   else if(l.ch==='Y'){for(let k=0;k<2;k++){const a=g.orbA*1.3+l.ph+k*Math.PI,ox=lx+Math.cos(a)*CELL*1.7,oy=ly+Math.sin(a)*CELL*1.7;
+    for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-ox,e.y-oy)<24){hurtEnemy(e,wd(2,l));e.oh=.35}}}}
+  for(const z of g.zones){z.t-=dt;if(z.grow)z.r+=z.grow*dt;
+   for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-z.x,e.y-z.y);
+    if(d<z.r){if(z.dps)e.hp-=z.dps*dt;if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
+  g.zones=g.zones.filter(z=>z.t>0);
+  for(const m of g.mines){m.t-=dt;m.arm-=dt;
+   if(m.arm<=0&&!m.done){for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-m.x,e.y-m.y)<24+er(e)*.5){m.done=1;break}
+    if(m.done)blast(m.x,m.y,58,m.dmg,'#aaaaaa')}}
+  g.mines=g.mines.filter(m=>m.t>0&&!m.done);
  for(const w of g.waves){w.r+=260*dt;
   for(const e of g.enemies){if(e.hp<=0||w.hit.has(e))continue;const d=Math.hypot(e.x-w.x,e.y-w.y);
    if(Math.abs(d-w.r)<18){w.hit.add(e);hurtEnemy(e,3*w.f*s.dmg);if(!(e.ab&&e.ab.includes(8))&&d>0){e.x+=(e.x-w.x)/d*45;e.y+=(e.y-w.y)/d*45}}}}
@@ -681,12 +720,12 @@ function drawCrossword(cx,cy){
  for(const l of g.lets){const x=cx+l.dx,y=cy+l.dy;
   ctx.fillStyle='rgba(60,40,10,.25)';rr(x-sz/2+2,y-sz/2+3,sz,sz,6);ctx.fill();
   ctx.fillStyle=g.hurt>0?'#f3b4a4':'#e8cd92';rr(x-sz/2,y-sz/2,sz,sz,6);ctx.fill();
-  ctx.strokeStyle=l.inter?'#d9a000':(has('T')?'#6b4a1c':'#8a6a2a');ctx.lineWidth=l.inter?2.5:1.5;rr(x-sz/2,y-sz/2,sz,sz,6);ctx.stroke();ctx.lineWidth=1;
+  ctx.strokeStyle=l.inter?'#d9a000':(has('E')?'#6b4a1c':'#8a6a2a');ctx.lineWidth=l.inter?2.5:1.5;rr(x-sz/2,y-sz/2,sz,sz,6);ctx.stroke();ctx.lineWidth=1;
   tileLetter(l.ch,x,y-1,sz*.66)}
  if(s.shield&&g.shieldUp){ctx.fillStyle='#60c0ff22';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+10,0,6.283);ctx.fill();ring(cx,cy,Math.min(g.boardR,110)+10,'#60c0ff',2)}}
 function drawEmitters(cx,cy){
  for(const l of g.lets){const x=cx+l.dx,y=cy+l.dy;
-  if(l.ch==='O'){const a=g.orbA+l.ph;ctx.fillStyle='#8a5ae0';ctx.shadowColor='#8a5ae0';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x+Math.cos(a)*CELL*1.15,y+Math.sin(a)*CELL*1.15,8,0,6.283);ctx.fill();ctx.shadowBlur=0}
+  if(l.ch==='Y'){for(let k=0;k<2;k++){const a=g.orbA*1.3+l.ph+k*Math.PI;ctx.fillStyle='#a0ff60';ctx.shadowColor='#a0ff60';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x+Math.cos(a)*CELL*1.7,y+Math.sin(a)*CELL*1.7,8,0,6.283);ctx.fill();ctx.shadowBlur=0}}
   else if(l.ch==='N'){ctx.fillStyle='#ff8a2a1a';ctx.beginPath();ctx.arc(x,y,CELL*2.2,0,6.283);ctx.fill();ring(x,y,CELL*2.2+Math.sin(g.t*6)*3,'#ffa040',1.5,.6)}}
  for(const w of g.waves)ring(cx+(w.x-g.x),cy+(w.y-g.y),w.r,'#5a5a66',4,Math.max(.1,1-w.r/w.R))}
 // a tiny picture of the crossword (top-left of the screen)
@@ -754,11 +793,12 @@ function openSpell(){wb=cloneB(g.board);bcur=null;bdir='H';bdrag=null;bhist=[];m
 function snap(){bhist.push(cloneB(wb));if(bhist.length>80)bhist.shift()}
 function undoB(){if(!bhist.length){msg='Nothing to undo.';return}wb=bhist.pop();msg=''}
 function rackList(){const used=new Set(Object.values(wb)),r=[];g.pool.forEach((t,i)=>{if(!used.has(i))r.push(i)});return r}
-function canPlace(b,x,y){if(b[bk(x,y)]!==undefined)return false;if(bEmpty(b))return true;return [[1,0],[-1,0],[0,1],[0,-1]].some(d=>b[bk(x+d[0],y+d[1])]!==undefined)}
+function canPlace(b,x,y){return b[bk(x,y)]===undefined}   // letters can go ANYWHERE on the grid; Play just needs everything connected
+function nextTo(b,x,y){if(b[bk(x,y)]!==undefined)return false;if(bEmpty(b))return true;return [[1,0],[-1,0],[0,1],[0,-1]].some(d=>b[bk(x+d[0],y+d[1])]!==undefined)}
 function autoCursor(){
  if(bEmpty(wb)){bcur={x:0,y:0};return}
  const bb=bBounds(wb);
- for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(canPlace(wb,x,y)){bcur={x,y};return}
+ for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(nextTo(wb,x,y)){bcur={x,y};return}
  bcur={x:bb.x1+1,y:bb.y0}}
 function stepCur(c,d){return {x:c.x+(bdir==='H'?d:0),y:c.y+(bdir==='V'?d:0)}}
 function advanceCur(){let c=stepCur(bcur,1),n=0;while(wb[bk(c.x,c.y)]!==undefined&&n++<60)c=stepCur(c,1);bcur={x:c.x,y:c.y}}
@@ -799,7 +839,7 @@ function buildLayout(){
  const nw=Math.min(4,boardRuns(wb).words.length),mh=nw?nw*15+4:0,meaningY=statusY-4-mh;
  const area={x:pad,y:titleH+2,w:W-2*pad,h:Math.max(80,meaningY-6-(titleH+2))};
  const bb=bBounds(wb);let x0=bb.x0,x1=bb.x1,y0=bb.y0,y1=bb.y1;if(bcur){x0=Math.min(x0,bcur.x);x1=Math.max(x1,bcur.x);y0=Math.min(y0,bcur.y);y1=Math.max(y1,bcur.y)}
- const cols=Math.max(7,x1-x0+3),rowsN=Math.max(5,y1-y0+3),cs=Math.min(58,area.w/cols,area.h/rowsN);
+ const cols=Math.max(9,x1-x0+5),rowsN=Math.max(7,y1-y0+5),cs=Math.min(58,area.w/cols,area.h/rowsN);
  const ccx=(x0+x1)/2,ccy=(y0+y1)/2,acx=area.x+area.w/2,acy=area.y+area.h/2;
  const rackRects=rack.map((idx,ti)=>{const r=Math.floor(ti/per),c=ti%per,inRow=Math.min(per,rack.length-r*per),x=(W-(inRow*(rs+gap)-gap))/2+c*(rs+gap);return {x,y:rackY+8+r*(rs+gap),w:rs,h:rs}});
  return {N,pad,titleH,bt,rack,rs,rackRects,rackY,rackH,statusY,msgY,meaningY,mh,area,cs,ccx,ccy,acx,acy,
@@ -846,7 +886,7 @@ function drawSpell(){
  // places a new letter can go (faint boxes)
  const bb=bBounds(wb);
  ctx.save();ctx.globalAlpha=bdrag?0.55:0.22;ctx.strokeStyle='#8a7a5a';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;
- for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(canPlace(wb,x,y)){const c=Ly.cellC(x,y);rr(c.cx-cs/2+3,c.cy-cs/2+3,cs-6,cs-6,6);ctx.stroke()}
+ for(let y=bb.y0-1;y<=bb.y1+1;y++)for(let x=bb.x0-1;x<=bb.x1+1;x++)if(nextTo(wb,x,y)){const c=Ly.cellC(x,y);rr(c.cx-cs/2+3,c.cy-cs/2+3,cs-6,cs-6,6);ctx.stroke()}
  ctx.restore();
  // the word you are working on (like the NYT crossword app)
  if(bcur){const dx=bdir==='H'?1:0,dy=bdir==='V'?1:0;let sx=bcur.x,sy=bcur.y;while(wb[bk(sx-dx,sy-dy)]!==undefined){sx-=dx;sy-=dy}
@@ -981,7 +1021,7 @@ function drawStart(){
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=fnt(N?13:15,true);
  if(w3&&st==='wait'){ctx.fillStyle=GOLD;ctx.fillText('Checking the dictionary...',W/2,S.defY)}
  else if(w3&&st==='bad'){ctx.fillStyle='#ff9a8a';ctx.fillText('"'+w+'" is not a word we know',W/2,S.defY)}
- else if(ok&&!canHurt(w)){ctx.fillStyle='#ffd34a';ctx.fillText('Needs a letter that hurts: E B F N O W Z',W/2,S.defY)}
+ else if(ok&&!canHurt(w)){ctx.fillStyle='#ffd34a';ctx.fillText('Needs a consonant (vowels are not weapons)',W/2,S.defY)}
   else if(ok){ctx.fillStyle='#d7e6d5';ctx.font=fnt(N?12:14);ensureDef(w);fit1(w.toLowerCase()+' - '+defOf(w),W/2,S.defY,Math.min(W-20,720))}
  if(S.diffs)S.diffs.forEach((r,i)=>woodBtn(r,DIFFS[i].n,{hot:diff===i,dim:diff!==i,size:15}));
  // what the letters do
@@ -1095,7 +1135,7 @@ let howPage=0,howBack='start';
 const HOWTO=[
  {t:'You are a crossword!',l:['Your hero is a crossword in the middle of the screen. It shoots by itself.','Move with WASD or the arrow keys. On a phone, drag your finger.','If a number touches ANY of your letters, you lose health. Small, tight crosswords are hard to hit!','Kill numbers to drop gems. Collect gems to level up.'],demo:['GO']},
  {t:'Letters are weapons',l:['Every level-up, pick 1 of 3 letters. It goes in your rack.','Every letter has its own power, and it comes out of THAT letter:','flames from an F, bombs from a B, lightning from a Z, an orbiting ball from an O, a shockwave from a W.'],demo:['FBZOW']},
- {t:'Build a crossword',l:['Drag letters from your rack onto the board, or just type.','Letters must touch your crossword. Every across and down word must be a real word.','Tap a letter to pick it, tap it again to switch between across and down, like a crossword app.'],grid:['.P.','BOW','.O.','.L.'],hl:[]},
+ {t:'Build a crossword',l:['Drag letters from your rack onto the board, or just type.','Put letters anywhere, even off to the side. To play, everything must connect and every word must be real.','Tap a letter to pick it, tap it again to switch between across and down, like a crossword app.'],grid:['.P.','BOW','.O.','.L.'],hl:[]},
  {t:'Connections are power',l:['A letter that is in two words counts double. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Press Hint (?) to add the best word to your crossword for you.'],grid:['.P.','BOW','.O.','.L.'],hl:[[1,1]]},
  {t:'Big numbers and bosses',l:['Multiples of 10 get special powers (2 is fast, 7 dashes, 9 poisons...).','Bosses are HUGE numbers, like 1260. They get faster the longer they live.','Gold arrows at the edge point to hints (?), rerolls and free letters.'],demo:['BOSS']},
  {t:'Daily challenge',l:['Everybody gets the same starting word each day.','Play it, then press Share to send your score to friends.','Your bests are saved in this browser. Beat them!'],demo:['DAY']}];
