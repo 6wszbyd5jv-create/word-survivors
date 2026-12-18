@@ -770,16 +770,13 @@ function typeLetter(ch,idxForce){
  if(idx===undefined){msg='You do not have a '+ch+' in your rack.';beep(200,.1,'square',.04);return}
  snap();wb[k]=idx;advanceCur();beep(500,.04,'triangle',.03);msg=''}
 function isConfirmed(idx){return Object.values(g.board).includes(idx)}
-function backB(){   // Backspace takes back the letters you just typed, and walks over letters that were already there
- if(!bcur)return;
- const k=bk(bcur.x,bcur.y);
- if(wb[k]!==undefined&&!isConfirmed(wb[k])){snap();delete wb[k];return}
- let p=stepCur(bcur,-1),n=0;
- while(wb[bk(p.x,p.y)]!==undefined&&isConfirmed(wb[bk(p.x,p.y)])&&n++<60)p=stepCur(p,-1);
- const pk=bk(p.x,p.y);
- if(wb[pk]!==undefined){snap();delete wb[pk];bcur=p;return}
- bcur=p}
-function deleteB(){if(!bcur){msg='Click a letter first, then press Delete.';return}const k=bk(bcur.x,bcur.y);if(wb[k]!==undefined){snap();delete wb[k];msg=''}else msg='Click a letter first, then press Delete.'}
+function backB(){   // Backspace deletes the selected letter, then walks back one square so you can keep deleting the word
+  if(!bcur)return;
+  const k=bk(bcur.x,bcur.y),p=stepCur(bcur,-1);
+  if(wb[k]!==undefined){snap();delete wb[k];if(wb[bk(p.x,p.y)]!==undefined)bcur=p;return}
+  if(wb[bk(p.x,p.y)]!==undefined){snap();delete wb[bk(p.x,p.y)]}
+  bcur=p}
+ function deleteB(){if(!bcur){msg='Click a letter first, then press Delete.';return}const k=bk(bcur.x,bcur.y);if(wb[k]!==undefined){snap();delete wb[k];msg=''}else msg='Click a letter first, then press Delete.'}
 function confirmB(){
  const R=boardRuns(wb);
  if(!R.words.length){msg='Make at least one word of 2 or more letters.';return}
