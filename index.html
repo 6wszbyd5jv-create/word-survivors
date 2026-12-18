@@ -23,7 +23,7 @@ const LETTERS={
  E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health. Thick outline.',f:(s,n)=>s.maxHp+=20*n},
  F:{c:'#ff7a1a',name:'Flame',desc:'This letter breathes fire at nearby numbers.',f:()=>0},
  G:{c:'#f4d03f',name:'Gas',desc:'Leaves a poison cloud that grows.',f:()=>0},
- H:{c:'#4fe08a',name:'Holy water',desc:'Splashes a burning puddle on a number.',f:()=>0},
+ H:{c:'#e0b020',name:'Hazard',desc:'Drops big mines that blow up when touched.',f:()=>0},
  I:{c:'#6fe6ff',name:'Impatience',desc:'Move 12% faster. Leaves a trail.',f:(s,n)=>s.speed*=1+.12*n},
  J:{c:'#ffffff',name:'Javelin',desc:'A long spear that pierces everything.',f:()=>0},
  K:{c:'#c8b8a0',name:'Kunai',desc:'Throws 3 fast knives.',f:()=>0},
@@ -35,12 +35,12 @@ const LETTERS={
  Q:{c:'#e070ff',name:'Quills',desc:'Shoots 8 spikes in a circle.',f:()=>0},
  R:{c:'#80ff80',name:'Ricochet',desc:'A shot that bounces from number to number.',f:()=>0},
  S:{c:'#ffe860',name:'Shotgun',desc:'A short blast of 6 pellets.',f:()=>0},
- T:{c:'#c8903c',name:'Trap',desc:'Drops mines that blow up when touched.',f:()=>0},
+ T:{c:'#5ac83a',name:'Toxic',desc:'Lobs a toxic bomb that leaves a poison puddle.',f:()=>0},
  U:{c:'#60c0ff',name:'Untouchable',desc:'A bubble blocks a hit, then recharges.',f:(s,n)=>s.shield+=n},
  V:{c:'#c03030',name:'Vortex',desc:'A whirlpool pulls numbers in and hurts them.',f:()=>0},
  W:{c:'#e0e0e0',name:'Wave',desc:'This letter sends out a shockwave that pushes numbers away.',f:()=>0},
  X:{c:'#ff90e0',name:'Cross',desc:'Fires 4 shots in an X.',f:()=>0},
- Y:{c:'#a0ff60',name:'Yo-yo',desc:'Two orbs circle wide around this letter.',f:()=>0},
+ Y:{c:'#a0ff60',name:'Yo-yo',desc:'A yo-yo flies out and snaps back, hitting everything on its string.',f:()=>0},
  Z:{c:'#fff060',name:'Zap',desc:'Lightning strikes from this letter.',f:()=>0},
 };
 // ---------- Weapons: every consonant is a different weapon that comes out of its own letter ----------
@@ -57,7 +57,7 @@ const WPN={
  C:{cd:3,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(10,l),spark:wd(3,l)})},
  D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(3,l),nodecay:1,kb:2})},
  G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
- H:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:65,t:4,max:4,dps:wd(8,l),kind:'holy'})},
+ H:{cd:3,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=7)return;const a=aimAt(x,y,t),d=Math.min(170,Math.hypot(t.x-x,t.y-y))*.7;g.mines.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t:16,arm:.6,dmg:wd(10,l),R:92})}},
  J:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(12,l),nodecay:1,kb:6})},
  K:{cd:1.1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.4,l)})}},
  L:{cd:2.6,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
@@ -68,7 +68,7 @@ const WPN={
  Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(2.8,l)})}},
  R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(3,l),nodecay:1})},
  S:{cd:1.5,rng:.55,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.5,l),kb:8})}},
- T:{cd:3.5,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;const a=aimAt(x,y,t),d=Math.min(150,Math.hypot(t.x-x,t.y-y))*.6;g.mines.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t:14,arm:.7,dmg:wd(10,l)})}},
+ T:{cd:3.2,rng:1.1,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.55,f:l.f,zone:{r:62,t:4,max:4,dps:wd(8,l),kind:'toxic'}})},
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*1.3,hit:new Set()})},
  X:{cd:1.4,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(4,l)})}},
@@ -150,21 +150,11 @@ function wordStr(idx){return idx.map(i=>g.pool[i].ch).join('')}
 function localOk(w){return typeof WORDS==='undefined'||WORDS.has(w.toLowerCase())}
 // A word is allowed if it is in the big Scrabble list, in the extra list below, OR the online dictionary knows it
 // (and it is not a name or place). Real words should not be turned away.
-const EXTRA=new Set(('faq faqs okay ok oks emoji emojis selfie selfies podcast podcasts podcasting wifi blog blogs blogger bloggers blogging vlog vlogs '+
- 'hashtag hashtags texting texted google googled googling website websites webpage online offline app apps login logins logout '+
- 'email emails emailed emailing smartphone smartphones laptop laptops download downloads downloaded downloading upload uploads uploaded '+
- 'internet cyber spam spammed spammer tweet tweets tweeted tweeting unfollow unfriend unfriended retweet retweets '+
- 'ebook ebooks gif gifs jpeg jpegs pdf pdfs url urls usb dvd dvds cd cds tv tvs ufo ufos diy ceo ceos vip vips atm atms '+
- 'asap aka dna rna hiv aids nasa nato unicef taser tasers').split(' '));
-function localOk(w){const lw=w.toLowerCase();return typeof WORDS==='undefined'||WORDS.has(lw)||EXTRA.has(lw)}
-function wordState(w){ // 'ok' | 'bad' | 'wait'
- if(w.length<2)return 'bad';
- const lw=w.toLowerCase();
- if((typeof WORDS!=='undefined'&&WORDS.has(lw))||EXTRA.has(lw))return 'ok';   // in the word lists: always allowed
- const st=defStatus[lw];                                                       // otherwise the online dictionary decides
- if(st==='found')return 'ok';
- if(st==='none'||st==='error')return 'bad';
- return 'wait'
+
+function localOk(w){return typeof WORDS==='undefined'||WORDS.has(w.toLowerCase())}
+function wordState(w){ // 'ok' | 'bad'.  Only words in the Scrabble-style list count. (The online dictionary is just for meanings.)
+  if(w.length<2)return 'bad';
+  return (typeof WORDS==='undefined'||WORDS.has(w.toLowerCase()))?'ok':'bad'
 }
 function validWord(w){return wordState(w)==='ok'}
 // ---------- Definitions (needs internet; free dictionary site) ----------
@@ -386,8 +376,8 @@ function touchDmg(v){return Math.min(60,v<=9?3*v:27+(v-9)*.4)}               // 
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
-function needFor(lv){return Math.round(NEED_A+lv*NEED_B+lv*lv*NEED_C)}
-const NEED_A=10,NEED_B=7,NEED_C=.4;
+function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C))}
+const NEED_A=17,NEED_B=12,NEED_C=.7;
 function baseHp(v){return 1.9*(v<=9?v:9+Math.pow(v-9,.6))}                  // health grows slower than the number
 function kill(e){
  g.kills++;g.run.bigKill=Math.max(g.run.bigKill,e.v);
@@ -465,13 +455,14 @@ function draw(){
   else{ctx.save();ctx.font='bold 22px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=p.kind==='hint'?'#2a7acf':'#2a9a2a';
    ctx.lineWidth=3;ctx.strokeStyle='#3a2a10';const sym=p.kind==='hint'?'?':'\u21bb';ctx.strokeText(sym,px,py);ctx.fillText(sym,px,py);ctx.restore()}
   ctx.save();ctx.font='bold 10px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.fillStyle='#4a3410';ctx.fillText(p.kind==='letter'?'LETTER':p.kind==='hint'?'HINT':'REROLL',px,py+30);ctx.restore()}
- for(const z of g.zones){const k=Math.max(0,z.t/z.max);ctx.save();ctx.globalAlpha=(.2+.12*Math.sin(g.t*6))*Math.min(1,k*3);ctx.fillStyle=z.kind==='gas'?'#7ac43a':z.kind==='holy'?'#7ad0ff':'#8a5ae0';
+ for(const z of g.zones){const k=Math.max(0,z.t/z.max);ctx.save();ctx.globalAlpha=(.2+.12*Math.sin(g.t*6))*Math.min(1,k*3);ctx.fillStyle=z.kind==='gas'?'#b8b060':z.kind==='toxic'?'#3ad03a':'#8a5ae0';
    ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r,0,6.283);ctx.fill();ctx.globalAlpha=.6*Math.min(1,k*3);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=2;ctx.stroke();
+   if(z.kind==='toxic'){for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(sx(z.x)+Math.cos(i*2.4+g.t)*z.r*.55,sy(z.y)+Math.sin(i*3.1+g.t*1.3)*z.r*.5,3+i%3,0,6.283);ctx.stroke()}}
    if(z.kind==='vortex'){for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r*(.3+.2*i),g.t*5+i*2,g.t*5+i*2+2.4);ctx.stroke()}}ctx.restore()}
-  for(const m of g.mines){ctx.fillStyle='#444';ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),7,0,6.283);ctx.fill();ctx.fillStyle=m.arm>0?'#aa9':(Math.sin(g.t*8)>0?'#f33':'#822');ctx.beginPath();ctx.arc(sx(m.x),sy(m.y),3,0,6.283);ctx.fill()}
+  for(const m of g.mines){const mx=sx(m.x),my=sy(m.y);ctx.beginPath();ctx.arc(mx,my,12,0,6.283);ctx.fillStyle='#3a3a40';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle='#f0c020';ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx,my,8,0,6.283);ctx.stroke();ctx.restore();ctx.fillStyle=m.arm>0?'#aa9':(Math.sin(g.t*8)>0?'#ff3030':'#802020');ctx.beginPath();ctx.arc(mx,my,3.5,0,6.283);ctx.fill();ctx.lineWidth=1}
   for(const b of g.bullets)drawBullet(b,sx,sy);
  ctx.lineWidth=1;
- for(const b of g.bombs){const bx=sx(b.x),by=sy(b.y);ctx.beginPath();ctx.arc(bx,by,9,0,6.283);ctx.fillStyle='#3a3a44';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(bx-3,by-3,3,0,6.283);ctx.fillStyle='#ffffff55';ctx.fill();ctx.beginPath();ctx.arc(bx+6,by-9,Math.random()*2+2,0,6.283);ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd34a';ctx.fill();ctx.lineWidth=1}
+ for(const b of g.bombs){const bx=sx(b.x),by=sy(b.y);ctx.beginPath();ctx.arc(bx,by,9,0,6.283);ctx.fillStyle=b.zone?'#2a8a2a':'#3a3a44';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(bx-3,by-3,3,0,6.283);ctx.fillStyle='#ffffff55';ctx.fill();ctx.beginPath();ctx.arc(bx+6,by-9,Math.random()*2+2,0,6.283);ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd34a';ctx.fill();ctx.lineWidth=1}
  for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.t/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill();if(p.r>=3){ctx.strokeStyle='rgba(50,20,0,.45)';ctx.lineWidth=1;ctx.stroke()}}ctx.globalAlpha=1;
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
@@ -592,7 +583,7 @@ function recompute(first){
  g.boardR=maxR+CELL*.6;g.boardHalfH=maxDy+CELL*.5;
  g.vert=[];g.vertObj=new Set();g.pal=false;
  g.perfect=g.sel.length===g.pool.length&&g.pool.length>=2;
- s.dmg*=1+.2*(g.level-1);s.rate*=1+.07*(g.level-1);
+ s.dmg*=1+.35*(g.level-1);s.rate*=1+.1*(g.level-1);s.maxHp+=6*(g.level-1);
  if(g.perfect)s.dmg*=1.25;
  if(!first)g.hp=Math.max(1,Math.min(s.maxHp,g.hp+Math.max(0,s.maxHp-oldMax)));
  g.shieldUp=true}
@@ -654,15 +645,18 @@ function update(dt){
      for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*.8,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
      for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*dt}}}}
    else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=4*l.f*s.dmg*dt}
-   else if(l.ch==='Y'){for(let k=0;k<2;k++){const a=g.orbA*1.3+l.ph+k*Math.PI,ox=lx+Math.cos(a)*CELL*1.7,oy=ly+Math.sin(a)*CELL*1.7;
-    for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-ox,e.y-oy)<24){hurtEnemy(e,wd(2,l));e.oh=.35}}}}
+   else if(l.ch==='Y'){
+    if(!l.yo){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,s.range*.8);if(tg){l.yo={a:Math.atan2(tg.y-ly,tg.x-lx),d:Math.min(260,Math.hypot(tg.x-lx,tg.y-ly)+40),t:0,T:.8}}else l.t1=.15}}
+    else{const o=l.yo;o.t+=dt;const k=Math.min(1,o.t/o.T),f=Math.sin(k*Math.PI);o.px=lx+Math.cos(o.a)*o.d*f;o.py=ly+Math.sin(o.a)*o.d*f;
+     for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14){hurtEnemy(e,wd(3,l));e.oh=.25}
+     if(k>=1){l.yo=null;l.t1=1}}}}
   for(const z of g.zones){z.t-=dt;if(z.grow)z.r+=z.grow*dt;
    for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-z.x,e.y-z.y);
     if(d<z.r){if(z.dps)e.hp-=z.dps*dt;if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
   g.zones=g.zones.filter(z=>z.t>0);
   for(const m of g.mines){m.t-=dt;m.arm-=dt;
-   if(m.arm<=0&&!m.done){for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-m.x,e.y-m.y)<24+er(e)*.5){m.done=1;break}
-    if(m.done)blast(m.x,m.y,58,m.dmg,'#aaaaaa')}}
+   if(m.arm<=0&&!m.done){for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-m.x,e.y-m.y)<34+er(e)*.5){m.done=1;break}
+    if(m.done)blast(m.x,m.y,m.R||92,m.dmg,'#f0c020')}}
   g.mines=g.mines.filter(m=>m.t>0&&!m.done);
  for(const w of g.waves){w.r+=260*dt;
   for(const e of g.enemies){if(e.hp<=0||w.hit.has(e))continue;const d=Math.hypot(e.x-w.x,e.y-w.y);
@@ -671,7 +665,8 @@ function update(dt){
  for(const b of g.bombs){b.t-=dt;const k=Math.max(0,b.t/.5);
   if(!b.fly){b.fly=true;b.sx=b.x;b.sy=b.y}
   b.x=b.tx+(b.sx-b.tx)*k;b.y=b.ty+(b.sy-b.ty)*k;
-  if(b.t<=0){b.done=true;g.fx.push({ring:1,x:b.tx,y:b.ty,t:.35,max:.35,r:62,col:'#ff9a3c'});
+  if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty},b.zone));for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
+   else if(b.t<=0){b.done=true;g.fx.push({ring:1,x:b.tx,y:b.ty,t:.35,max:.35,r:62,col:'#ff9a3c'});
    for(let i=0;i<14;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.4,'#ffb040',3)}
    for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<62)hurtEnemy(e,5*(b.f||1)*s.dmg)}}
  g.bombs=g.bombs.filter(b=>!b.done);
@@ -697,7 +692,7 @@ function update(dt){
   if(dn<20){q.got=1;if(q.heart){g.hp=Math.min(s.maxHp,g.hp+15);g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'+15',good:1});beep(700,.1,'sine',.05)}else{g.xp+=q.v;g.xpTotal+=q.v}}}
  g.gems=g.gems.filter(q=>!q.got);
  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}g.parts=g.parts.filter(p=>p.t>0);
- if(g.xp>=g.need){g.xp-=g.need;g.level++;g.need=Math.round(needFor(g.level)*s.needMul);beep(660,.12,'sine',.06);setTimeout(()=>beep(880,.15,'sine',.06),110);maybePickup();openLevel()}
+ if(g.xp>=g.need){g.xp-=g.need;g.level++;g.need=Math.round(needFor(g.level)*s.needMul*(1+g.t/150));beep(660,.12,'sine',.06);setTimeout(()=>beep(880,.15,'sine',.06),110);maybePickup();openLevel()}
  for(const f of g.fx)f.t-=dt;g.fx=g.fx.filter(f=>f.t>0);
  g.hurt=Math.max(0,g.hurt-dt);g.inv=Math.max(0,(g.inv||0)-dt);
  if(g.hp<=0){g.hp=0;endRun('dead')}
@@ -740,7 +735,7 @@ function drawCrossword(cx,cy){
  if(s.shield&&g.shieldUp){ctx.fillStyle='#60c0ff22';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+10,0,6.283);ctx.fill();ring(cx,cy,Math.min(g.boardR,110)+10,'#60c0ff',2)}}
 function drawEmitters(cx,cy){
  for(const l of g.lets){const x=cx+l.dx,y=cy+l.dy;
-  if(l.ch==='Y'){for(let k=0;k<2;k++){const a=g.orbA*1.3+l.ph+k*Math.PI;ctx.fillStyle='#a0ff60';ctx.shadowColor='#a0ff60';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(x+Math.cos(a)*CELL*1.7,y+Math.sin(a)*CELL*1.7,8,0,6.283);ctx.fill();ctx.shadowBlur=0}}
+  if(l.ch==='Y'&&l.yo&&l.yo.px!==undefined){const px=cx+(l.yo.px-g.x),py=cy+(l.yo.py-g.y);ctx.strokeStyle='#3a2a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px,py);ctx.stroke();ctx.save();ctx.translate(px,py);ctx.rotate(g.t*18);ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fillStyle='#a0ff60';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(0,0,5,0,6.283);ctx.fillStyle='#e8ffd0';ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke();ctx.restore()}
   else if(l.ch==='N'){ctx.fillStyle='#ff8a2a1a';ctx.beginPath();ctx.arc(x,y,CELL*2.2,0,6.283);ctx.fill();ring(x,y,CELL*2.2+Math.sin(g.t*6)*3,'#ffa040',1.5,.6)}}
  for(const w of g.waves)ring(cx+(w.x-g.x),cy+(w.y-g.y),w.r,'#5a5a66',4,Math.max(.1,1-w.r/w.R))}
 // a tiny picture of the crossword (top-left of the screen)
@@ -753,8 +748,8 @@ function drawMini(b,x,y,cs,F){const m=miniSize(b,cs),bb=m.bb;
 
 // ================= HINTS: add ONE word that uses many unused letters and connects a lot =================
 let WLIST=null;
-function wordList(){if(!WLIST){WLIST=[];const add=w=>{if(w.length>=2&&w.length<=12)WLIST.push(w.toUpperCase())};WORDS.forEach(add);EXTRA.forEach(add);WLIST.sort((a,b)=>b.length-a.length)}return WLIST}
-function okWordL(w){const lw=w.toLowerCase();return WORDS.has(lw)||EXTRA.has(lw)}
+function wordList(){if(!WLIST){WLIST=[];const add=w=>{if(w.length>=2&&w.length<=12)WLIST.push(w.toUpperCase())};WORDS.forEach(add);WLIST.sort((a,b)=>b.length-a.length)}return WLIST}
+function okWordL(w){const lw=w.toLowerCase();return WORDS.has(lw)}
 function evalPlace(b,w,sx,sy,dx,dy,rack){
  if(b[bk(sx-dx,sy-dy)]!==undefined||b[bk(sx+w.length*dx,sy+w.length*dy)]!==undefined)return null;
  const cnt={},newCells=[];let conn=0;
@@ -906,7 +901,7 @@ function drawSpell(){
   const p=bxy(k),c=bCell(p[0],p[1]),t=g.pool[wb[k]],s0=st[k];
   const glow=s0==='ok'?'#4fbf5f':s0==='bad'?'#d84a4a':s0==='wait'?'#e0a000':s0==='off'?'#9a9a9a':null;
   tileBox(c.cx-sz/2,c.cy-sz/2,sz,sz,1,glow);tileLetter(t.ch,c.cx,c.cy-1,sz*.62);
-  if(s0==='ok'&&F.f[k]>1.05&&sz>=32){const f=F.f[k],label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8,bh=Math.max(13,sz*.34);
+  if(s0==='ok'&&F.f[k]/F.bm>1.05&&sz>=32){const f=F.f[k]/F.bm,label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8,bh=Math.max(13,sz*.34);
    ctx.fillStyle='#ffd34a';rr(c.cx+sz/2-tw+2,c.cy-sz/2-4,tw,bh,6);ctx.fill();ctx.strokeStyle='#8a6a2a';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,c.cx+sz/2-tw/2+2,c.cy-sz/2-4+bh/2+1);ctx.restore()}
   if(bsel[k]){ctx.save();ctx.fillStyle='rgba(70,130,255,.22)';rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.fill();ctx.setLineDash([5,4]);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2.5;rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore()}}
  // what you are dragging
