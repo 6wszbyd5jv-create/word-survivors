@@ -30,8 +30,8 @@ var ST={
  sloppy:{react:.8,R:40,kite:false,pick:"random",build:"lazy",lo:60,hi:150},
  lazy:{react:.2,R:120,kite:true,pick:"smart",build:"lazy",lo:120,hi:210},
  tidy:{react:.2,R:120,kite:true,pick:"smart",build:"tidy",lo:180,hi:600},
- long:{react:.2,R:120,kite:true,pick:"smart",build:"rebuild",w:{u:100,c:5,l:1000},lo:600,hi:1200},
- dense:{react:.2,R:120,kite:true,pick:"smart",build:"rebuild",w:{u:300,c:1000,l:0},lo:600,hi:1200}}["$style"];
+ long:{react:.2,R:120,kite:true,pick:"smart",build:"rebuild",goal:"long",w:{u:100,c:5,l:1000},lo:600,hi:1200},
+ dense:{react:.2,R:120,kite:true,pick:"smart",build:"rebuild",goal:"dense",w:{u:300,c:1000,l:0},lo:600,hi:1200}}["$style"];
 var DEF_W={u:1000,c:20,l:1};
 function hintAll(w){HINT_W=w||DEF_W;var n=0;while(n++<80){g.hints=99;var h0=g.hints;hintB();if(g.hints===h0)break}HINT_W=DEF_W}
 function placedOf(b){return Object.keys(playableOf(b)).length}
@@ -44,7 +44,8 @@ function botBuild(){
    hintAll();var n=placedOf(wb);if(n>bestN){bestN=n;bestB=cloneB(wb)}});
   wb=bestB}
  if(ST.build==="rebuild"){   // take it all apart and try a few different first words; keep the best crossword found
-  var best=cloneB(wb),bs=scoreBoard(playableOf(best));
+  var best=cloneB(wb),bs=goal(best);
+  var tryB=function(){var v=goal(wb);if(v>bs){bs=v;best=cloneB(wb)}};   // keep the best crossword by this bot's own idea of "good"
   startWords().forEach(function(sw){
    apartB();
    var ks=Object.keys(wb),used={},ok=true;
@@ -52,14 +53,23 @@ function botBuild(){
    if(!ok)return;
    var idxs=Object.keys(used).map(function(q){return wb[q]});Object.keys(used).forEach(function(q){delete wb[q]});
    idxs.forEach(function(idx,i){wb[bk(i,0)]=idx});
-   hintAll(ST.w);var sc=scoreBoard(playableOf(wb));if(sc>bs){bs=sc;best=cloneB(wb)}});
+   hintAll(ST.w);tryB()});
+  for(var it=0;it<4;it++){wb=cloneB(best);var P0=playableOf(wb),R0=boardRuns(P0);if(R0.words.length<2)break;   // then pull out one word and refill
+   var w=R0.words[Math.floor(Math.random()*R0.words.length)];
+   w.cells.forEach(function(c){var k=bk(c.x,c.y);if((R0.cw[k]||[]).length<2){var idx=wb[k];delete wb[k];var p=parkFree(wb);wb[bk(p.x,p.y)]=idx}});
+   hintAll(ST.w);tryB()}
   wb=best}
  confirmB();if(state==="spell")keepOldB()}
 // a few different first words for a rebuild: the longest one, and one each of about 3, 5 and 7 letters
 function startWords(){var rack={};g.pool.forEach(function(t){rack[t.ch]=(rack[t.ch]||0)+1});var want={3:1,5:1,7:1},out=[],longest=null;
  var fits=function(w){var c={};for(var i=0;i<w.length;i++){var ch=w[i];c[ch]=(c[ch]||0)+1;if(c[ch]>(rack[ch]||0))return false}return true};
  var L=wordList();for(var i=0;i<L.length;i++){var w=L[i];if(w.length>g.pool.length||!fits(w))continue;if(!longest){longest=w;out.push(w)}if(want[w.length]){want[w.length]=0;out.push(w)}if(!want[3]&&!want[5]&&!want[7])break}
- return out}function looseOf(P){return g.pool.length-Object.keys(P).length}
+ return out}
+// dense bots want crossings; long bots want long words (length squared). Both want every letter placed.
+function goal(b){var P=playableOf(b),R=boardRuns(P),n=Object.keys(P).length;
+ if(ST.goal==="dense")return R.inter*20+n*6;
+ return R.words.reduce(function(a,w){return a+w.w.length*w.w.length},0)+n*6}
+function looseOf(P){return g.pool.length-Object.keys(P).length}
 function botPick(){var best=0,bv=-1e9,vr=g.pool.filter(function(p){return VOWELS.indexOf(p.ch)>=0}).length/Math.max(1,g.pool.length);
  choices.forEach(function(c,i){var L=c.letter,vow=VOWELS.indexOf(L)>=0,freq=BAG.split(L).length-1,v;
   if(ST.pick==="random")v=Math.random();

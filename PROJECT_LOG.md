@@ -32,3 +32,10 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Goal: longer runs come from smarter building. 2026-12-17: sloppy 2:04, lazy 4:44, tidy 7:56, long 9:14, dense 9:14.
 - Known: about 40% of runs in every style die at 2-4 min (first boss + swarms).
 - Fixed 2026-12-17: rebuild bots now try several first words (bot only); hints move loose letters away so they do not make junk words. long 7:35, dense 7:35 median (same early deaths, different late ones).
+
+## Letter power lab (2026-12-17)
+- tools\lettertest.ps1: each consonant alone (X+E+A), cannot die, no level-ups, same seeds. Reports health destroyed vs Scrabble points.
+- tools\calibrate.ps1: nudges the CAL table in index.html so power follows points. After 3 rounds: points vs power correlation 0.82 (was -0.18).
+- Facing weapons aim at the closest number within 70 degrees of where you move.
+- Long words: +10% per letter past 3. Hover a green letter on the build screen for the multiplier breakdown.
+- Bots (5 runs, 15 min cap): sloppy 2:15, lazy 4:27, tidy 2:41, long 3:24 (builds 1-2 long words, no crossings), dense 12:45 (real crossing search).
