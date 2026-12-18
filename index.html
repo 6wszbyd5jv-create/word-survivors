@@ -21,26 +21,26 @@ const LETTERS={
  C:{c:'#ff4fb0',name:'Comet',desc:'A slow fireball that bursts into sparks.',f:()=>0},
  D:{c:'#5a8cff',name:'Disc',desc:'A spinning disc that flies out and comes back.',f:()=>0},
  E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health.',f:(s,n)=>s.maxHp+=20*n},
- F:{c:'#ff7a1a',name:'Flame',desc:'This letter breathes fire at nearby numbers.',f:()=>0},
+ F:{c:'#ff7a1a',name:'Flame',desc:'Breathes fire the way you move.',f:()=>0},
  G:{c:'#f4d03f',name:'Gas',desc:'Leaves a poison cloud that grows.',f:()=>0},
- H:{c:'#e0b020',name:'Hazard',desc:'Drops big mines that blow up when touched.',f:()=>0},
+ H:{c:'#e0b020',name:'Hazard',desc:'Drops big mines behind you as you move.',f:()=>0},
  I:{c:'#6fe6ff',name:'Impatience',desc:'Move 12% faster. Leaves a trail.',f:(s,n)=>s.speed*=1+.12*n},
- J:{c:'#ffffff',name:'Javelin',desc:'A long spear that pierces everything.',f:()=>0},
- K:{c:'#c8b8a0',name:'Kunai',desc:'Throws 3 fast knives.',f:()=>0},
- L:{c:'#d02050',name:'Laser',desc:'A long beam that hits every number in a line.',f:()=>0},
+ J:{c:'#ffffff',name:'Javelin',desc:'A long spear, thrown the way you move, that pierces everything.',f:()=>0},
+ K:{c:'#c8b8a0',name:'Kunai',desc:'Throws 3 fast knives the way you are moving.',f:()=>0},
+ L:{c:'#d02050',name:'Laser',desc:'A long beam the way you move. Hits every number in the line.',f:()=>0},
  M:{c:'#b070ff',name:'Missile',desc:'A homing missile that blows up.',f:()=>0},
  N:{c:'#ffa040',name:'Nova',desc:'A burning ring around this letter hurts numbers.',f:()=>0},
  O:{c:'#c090ff',name:'Outlast',desc:'Heal 1 HP per second. Green glow.',f:(s,n)=>s.regen+=n},
- P:{c:'#9fd0ff',name:'Plasma',desc:'A slow ball that grinds through numbers.',f:()=>0},
+ P:{c:'#9fd0ff',name:'Plasma',desc:'A slow ball, fired the way you move, that grinds through numbers.',f:()=>0},
  Q:{c:'#e070ff',name:'Quills',desc:'Shoots 8 spikes in a circle.',f:()=>0},
  R:{c:'#80ff80',name:'Ricochet',desc:'A shot that bounces from number to number.',f:()=>0},
- S:{c:'#ffe860',name:'Shotgun',desc:'A short blast of 6 pellets.',f:()=>0},
+ S:{c:'#ffe860',name:'Shotgun',desc:'A short blast of 6 pellets the way you move.',f:()=>0},
  T:{c:'#5ac83a',name:'Toxic',desc:'Lobs a toxic bomb that leaves a poison puddle.',f:()=>0},
  U:{c:'#60c0ff',name:'Untouchable',desc:'A bubble blocks a hit, then recharges.',f:(s,n)=>s.shield+=n},
  V:{c:'#c03030',name:'Vortex',desc:'A whirlpool pulls numbers in and hurts them.',f:()=>0},
  W:{c:'#e0e0e0',name:'Wave',desc:'This letter sends out a shockwave that pushes numbers away.',f:()=>0},
  X:{c:'#ff90e0',name:'Cross',desc:'Fires 4 shots in an X.',f:()=>0},
- Y:{c:'#a0ff60',name:'Yo-yo',desc:'A yo-yo flies out and snaps back, hitting everything on its string.',f:()=>0},
+ Y:{c:'#a0ff60',name:'Yo-yo',desc:'A yo-yo spins out up, right, down and left, around and around.',f:()=>0},
  Z:{c:'#fff060',name:'Zap',desc:'Lightning strikes from this letter.',f:()=>0},
 };
 // ---------- Weapons: every consonant is a different weapon that comes out of its own letter ----------
@@ -57,17 +57,17 @@ const WPN={
  C:{cd:2.4,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(2.8,l),spark:wd(1,l)})},
  D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(2,l),nodecay:1,kb:2})},
  G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
- H:{cd:2.4,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=7)return;const a=aimAt(x,y,t),d=Math.min(170,Math.hypot(t.x-x,t.y-y))*.7;g.mines.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,t:16,arm:.6,dmg:wd(3.5,l),R:92})}},
- J:{cd:1.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
- K:{cd:1.1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
- L:{cd:2,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
+ H:{cd:2.4,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;g.mines.push({x,y,t:16,arm:.6,dmg:wd(3.5,l),R:92})}},
+ J:{cd:1.6,face:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
+ K:{cd:1.1,face:1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
+ L:{cd:2,face:1,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
   for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9)hurtEnemy(e,wd(2.8,l))}
   g.fx.push({beam:1,x1:x,y1:y,x2:x+dx*len,y2:y+dy*len,t:.2,max:.2})}},
  M:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,k:'missile',boom:46,dmg:wd(2.8,l)})},
- P:{cd:3.6,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(1,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
+ P:{cd:3.6,face:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(1,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
  Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(1.5,l)})}},
  R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(2,l),nodecay:1})},
- S:{cd:1.5,rng:.55,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.2,l),kb:8})}},
+ S:{cd:1.5,face:1,rng:.7,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.2,l),kb:8})}},
  T:{cd:3.2,rng:1.1,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.55,f:l.f,zone:{r:62,t:4,max:4,dps:wd(5,l),kind:'toxic'}})},
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65,hit:new Set()})},
@@ -307,7 +307,8 @@ function collectPickup(p){
  else{g.pool.push({ch:p.ch,lvl:1,isNew:true});g.fx.push({x:g.x,y:g.y-40,t:1.1,txt:'Found letter '+p.ch+'!',good:1})}
  beep(780,.1,'sine',.06);setTimeout(()=>beep(1040,.12,'sine',.06),90)}
 function spawnEnemy(dd){
- const a=SR()*6.283,d=dd||Math.hypot(W,H)/2+40;
+ if(!g.swarm||g.t>g.swarm.until){const a1=SR()*6.283;g.swarm={a1,a2:SR()<.5?a1+Math.PI*(.6+SR()*.8):null,until:g.t+14+SR()*10}}
+ const sw=g.swarm,a=dd?SR()*6.283:SR()<.7?((sw.a2!=null&&SR()<.5)?sw.a2:sw.a1)+(SR()-.5)*1.1:SR()*6.283,d=dd||Math.hypot(W,H)/2+40;
  // biggest number grows from 2 to 1000 over about 5 minutes (about 7 at 1:00, 24 at 2:00, 290 at 4:00)
  const top=Math.min(1000,Math.round(2*Math.exp(.02072*g.t)*(SR()<.4?1.3:1)));
  let v=Math.min(1000,1+Math.floor(Math.pow(SR(),.8)*top));
@@ -375,7 +376,7 @@ function touchDmg(v){return Math.min(60,v<=9?3*v:27+(v-9)*.4)}               // 
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
-function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C))}
+function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C)*Math.pow(1.08,Math.max(0,lv-10)))}
 const NEED_A=10,NEED_B=7,NEED_C=.4;
 const HPK=.85;   // overall number toughness (tuned with tools/bottest.ps1)
 function baseHp(v){return v<=3?[0,12,24,32][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
@@ -610,6 +611,7 @@ function update(dt){
  if(touch){dx=touch.x-touch.sx;dy=touch.y-touch.sy;const m=Math.hypot(dx,dy);if(m>8){const k=Math.min(1,m/40);dx=dx/m*k;dy=dy/m*k}else dx=dy=0}
  const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
  g.x+=dx*s.speed*dt;g.y+=dy*s.speed*dt;
+ {const mx=g.x-(g.px??g.x),my=g.y-(g.py??g.y),mm=Math.hypot(mx,my);if(mm>.3){g.faceX=mx/mm;g.faceY=my/mm}g.px=g.x;g.py=g.y;if(g.faceX===undefined){g.faceX=1;g.faceY=0}}   // the way you are facing
  if(has('I')){g.trailT-=dt;if(g.trailT<=0&&(dx||dy)){g.trailT=.04;g.trail.push({x:g.x,y:g.y,t:.4})}}
  for(const q of g.trail)q.t-=dt;g.trail=g.trail.filter(q=>q.t>0);
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
@@ -639,14 +641,14 @@ function update(dt){
   const cm=s.rate/2;   // weapons get a bit faster as you level up
   g.orbA+=dt*3;
   for(const l of g.lets){const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch];
-   if(w){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,(w.rng||1)*s.range);if(tg){w.fn(l,lx,ly,tg);l.t1=w.cd}else l.t1=.15}}
-   else if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len);
-    if(tg){const a0=Math.atan2(tg.y-ly,tg.x-lx);
+   if(w){l.t1-=dt*cm;if(l.t1<=0){let tg=nearestTo(lx,ly,(w.rng||1)*s.range);if(tg&&w.face)tg={x:lx+g.faceX*200,y:ly+g.faceY*200};if(tg){w.fn(l,lx,ly,tg);l.t1=w.cd}else l.t1=.15}}
+   else if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len*1.3);
+    if(tg){const a0=Math.atan2(g.faceY,g.faceX);
      for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*.8,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
      for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*dt}}}}
    else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=4*l.f*s.dmg*dt}
    else if(l.ch==='Y'){
-    if(!l.yo){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,s.range*.8);if(tg){l.yo={a:Math.atan2(tg.y-ly,tg.x-lx),d:Math.min(260,Math.hypot(tg.x-lx,tg.y-ly)+40),t:0,T:.8}}else l.t1=.15}}
+    if(!l.yo){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,s.range*.8);if(tg){l.yn=(l.yn||0)+1;l.yo={a:-Math.PI/2+l.yn*Math.PI/2,d:220,t:0,T:.8}}else l.t1=.15}}
     else{const o=l.yo;o.t+=dt;const k=Math.min(1,o.t/o.T),f=Math.sin(k*Math.PI);o.px=lx+Math.cos(o.a)*o.d*f;o.py=ly+Math.sin(o.a)*o.d*f;
      for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14){hurtEnemy(e,wd(2,l));e.oh=.25}
      if(k>=1){l.yo=null;l.t1=1}}}}
@@ -725,6 +727,7 @@ function drawBullet(b,sx,sy){
  else{const len=r*3*b.len;ctx.strokeStyle=D;ctx.lineWidth=r*2+3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-len,0);ctx.stroke();ctx.strokeStyle=b.col;ctx.lineWidth=r*2;ctx.stroke()}
  ctx.restore()}// ---------- drawing the crossword on the play field ----------
 function drawCrossword(cx,cy){
+ {const fx=g.faceX??1,fy=g.faceY??0,r=Math.min(g.boardR,140)+16,ax=cx+fx*r,ay=cy+fy*r;ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(fy,fx));ctx.beginPath();ctx.moveTo(9,0);ctx.lineTo(-6,-8);ctx.lineTo(-2,0);ctx.lineTo(-6,8);ctx.closePath();ctx.fillStyle='#ffd34a';ctx.strokeStyle='#5a3a1a';ctx.lineWidth=2;ctx.lineJoin='round';ctx.fill();ctx.stroke();ctx.restore()}
  const sz=CELL-3;
  if(g.perfect){ctx.save();ctx.shadowColor='#fd6';ctx.shadowBlur=24;ctx.fillStyle='rgba(255,221,102,.16)';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+8,0,6.283);ctx.fill();ctx.restore()}
  for(const l of g.lets){const x=cx+l.dx,y=cy+l.dy;
@@ -764,6 +767,7 @@ function evalPlace(b,w,sx,sy,dx,dy,rack){
   let str='',cx=a,cy=bb2;while(letterAt(cx,cy)){str+=letterAt(cx,cy);cx+=px;cy+=py}
   if(str.length>=2){if(!okWordL(str))return null;side++}}
  return {cells:newCells,used:newCells.length,conn:conn+side}}
+let HINT_W={u:1000,c:20,l:1};   // how a hint picks a word: u = new letters used, c = connections, l = word length
 function findHint(b){
  if(typeof WORDS==='undefined')return null;
  const used=new Set(Object.values(b)),rack={};let rn=0;
@@ -777,7 +781,7 @@ function findHint(b){
  const at={};for(const k in b){const ch=g.pool[b[k]].ch;(at[ch]=at[ch]||[]).push(bxy(k))}
  let best=null,bestScore=-1;
  for(const w of list){
-  const len=w.length;if((len-1)*1000+99<bestScore)break;   // longest words first: nothing later can win
+  const len=w.length;if(HINT_W.u===1000&&HINT_W.l===1&&(len-1)*1000+99<bestScore)break;   // longest words first: nothing later can win
   const need={};for(const ch of w)need[ch]=(need[ch]||0)+1;
   let deficit=0,hasRack=false,bad=false;
   for(const ch in need){const have=rack[ch]||0;if(have>0)hasRack=true;if(need[ch]>have){deficit+=need[ch]-have;if(deficit>2||!at[ch]){bad=true;break}}}
@@ -785,7 +789,7 @@ function findHint(b){
   for(let k=0;k<len;k++){const cells=at[w[k]];if(!cells)continue;
    for(const dir of ['H','V']){const dx=dir==='H'?1:0,dy=dir==='V'?1:0;
     for(const a of cells){const sx=a[0]-k*dx,sy=a[1]-k*dy,r=evalPlace(b,w,sx,sy,dx,dy,rack);
-     if(r){const sc=r.used*1000+r.conn*20+len;if(sc>bestScore){bestScore=sc;best={word:w,dir,start:{x:sx,y:sy},cells:r.cells,used:r.used,conn:r.conn}}}}}}}
+     if(r){const sc=r.used*HINT_W.u+r.conn*HINT_W.c+len*HINT_W.l;if(sc>bestScore){bestScore=sc;best={word:w,dir,start:{x:sx,y:sy},cells:r.cells,used:r.used,conn:r.conn}}}}}}}
  return best}
 function hintB(){
  if(g.hints<=0){msg='No hints left. Look for a ? on the map.';return}
@@ -892,7 +896,7 @@ function drawSpell(){
  // the grid paper fills the screen
  ctx.fillStyle='#f3ebd0';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='rgba(110,140,185,.38)';ctx.lineWidth=1;ctx.beginPath();
- const gx0=((W/2+(-.5-bcam.ccx)*cs)%cs+cs)%cs,gy0=((AH/2+(-.5-bcam.ccy)*cs)%cs+cs)%cs;
+ const gx0=((bAreaW()/2+(-.5-bcam.ccx)*cs)%cs+cs)%cs,gy0=((AH/2+(-.5-bcam.ccy)*cs)%cs+cs)%cs;
  for(let x=gx0;x<W;x+=cs){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,H)}
  for(let y=gy0;y<H;y+=cs){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5)}
  ctx.stroke();

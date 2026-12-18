@@ -26,3 +26,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Reports: death time (median and middle half), target check, boss kill times, deaths per 2-minute window, early deaths by starter word.
 - Targets: careless dies at 2-4 min, average at 8-12 min, careful often past 20 min.
 - 2026-12-17 result: careless 1:59, average 11:58, careful 25:00 (capped). Known wall: many deaths at 2-4 min.
+
+## Bot styles (replaces careless/average/careful)
+- tools\bottest.ps1 now runs build styles: sloppy, lazy, tidy, long, dense (same dodging except sloppy).
+- Goal: longer runs come from smarter building. 2026-12-17: sloppy 2:04, lazy 4:44, tidy 7:56, long 9:14, dense 9:14.
+- Known: about 40% of runs in every style die at 2-4 min (first boss + swarms). long and dense gave identical death times; check the rebuild step.
