@@ -19,3 +19,10 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## Crossword model
 - Hero is now a crossword. Each letter is a hit point and fires its own weapon. W is now Wave. Hints add one word. Score mode B (word x connections) chosen after bot tests: first boss at 130s, bot survives 20 min about half the time.
+
+## Balance testing (use this every time)
+- Run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\bottest.ps1
+- Three bots (careless, average, careful), same starter words and seeds, no normal time limit (25 min safety cap).
+- Reports: death time (median and middle half), target check, boss kill times, deaths per 2-minute window, early deaths by starter word.
+- Targets: careless dies at 2-4 min, average at 8-12 min, careful often past 20 min.
+- 2026-12-17 result: careless 1:59, average 11:58, careful 25:00 (capped). Known wall: many deaths at 2-4 min.

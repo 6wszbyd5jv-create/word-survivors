@@ -317,7 +317,7 @@ function spawnEnemy(dd){
  const r=SR();
  if(g.t>30&&r<.15){e.v=Math.min(v,3);e.hp=e.v*1.1;e.sp*=1.8;e.kind='run'}        // fast, weak runners
  else if(g.t>60&&r<.25){e.v=Math.max(v,6);e.hp=baseHp(e.v)*1.2;e.sp*=.65;e.kind='tank'}  // slow, tough tanks
- e.hp*=(1+g.t/400)*D().hp;   // numbers get tougher over time
+ e.hp*=(1+g.t/400)*(1+Math.pow(Math.max(0,g.t-300)/300,1.6))*D().hp;   // numbers get tougher over time
  if(e.v>=10&&e.v%10===0){
   e.ab=Object.keys(ABIL).map(Number).filter(d=>e.v%d===0);
   // Balance: 2, 5 and 10 are on EVERY multiple of 10, so they are weak. Rarer divisors are stronger.
@@ -333,7 +333,7 @@ function spawnBoss(){
  const a=SR()*6.283,d=Math.hypot(W,H)/2+40;
  // A boss is just a HUGE number. These have many divisors, so they get many powers at once.
  g.bossN=(g.bossN||0)+1;const BV=[1260,2520,5040,10080,20160,50400],v=g.bossN<=BV.length?BV[g.bossN-1]:50400*(g.bossN-BV.length+1);
- const hp=.6*(40+g.t*.5)*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
+ const hp=.6*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-300)/300,1.6))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
  b.ab=Object.keys(ABIL).map(Number).filter(dv=>v%dv===0&&![5,9,10,20].includes(dv));   // bosses skip regen, poison, summons and enrage
  if(b.ab.includes(2))b.sp*=1.12;
  g.enemies.push(b);
@@ -397,7 +397,7 @@ function kill(e){
 }
 function hitPlayer(dmg){
  if(g.inv>0)return;g.inv=.6;   // after any hit you are safe for a moment: no more chain-hits
- if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=15/s.shield;g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
+ if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(3,15/s.shield);g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
  dmg*=1-s.armor;g.hp-=dmg;g.hurt=.25;sfx('hurt',110,.15,'sawtooth',.06,80);g.fx.push({x:g.x,y:g.y-30,t:.4,txt:'-'+Math.round(dmg),bad:1});
 }
 function has(ch){return g.sel.some(i=>g.pool[i].ch===ch)}
@@ -579,7 +579,7 @@ function recompute(first){
  g.lets=[];let maxR=0,maxDy=0;
  for(const k in b){const p=bxy(k),t=g.pool[b[k]],f=F.f[k],dx=(p[0]-ccx)*CELL,dy=(p[1]-ccy)*CELL;
   g.lets.push({k,i:b[k],ch:t.ch,f,dx,dy,inter:(F.R.cw[k]||[]).length>1,t1:Math.random()*1.5,t2:Math.random()*2,ph:g.lets.length*1.7});
-  LETTERS[t.ch].f(s,f);maxR=Math.max(maxR,Math.hypot(dx,dy));maxDy=Math.max(maxDy,Math.abs(dy))}
+  LETTERS[t.ch].f(s,VOWELS.includes(t.ch)?1+.3*(f-1):f);maxR=Math.max(maxR,Math.hypot(dx,dy));maxDy=Math.max(maxDy,Math.abs(dy))}
  g.boardR=maxR+CELL*.6;g.boardHalfH=maxDy+CELL*.5;
  g.vert=[];g.vertObj=new Set();g.pal=false;
  g.perfect=g.sel.length===g.pool.length&&g.pool.length>=2;
@@ -615,7 +615,7 @@ function update(dt){
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
  g.spawn-=dt;
- if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/60);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
+ if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/105);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
   // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
   for(const b of g.bullets){
    if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const na=cur+Math.max(-4*dt,Math.min(4*dt,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
@@ -813,12 +813,18 @@ function parkFree(b){const bb=bBounds(b),y0=bb.y1+3,nb=[[1,0],[-1,0],[0,1],[0,-1
  return {x:bb.x0,y:y0+200}}
 function openSpell(){wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';bFit();state='spell'}
 function bAreaH(){return H-78}
+function bPanelW(){return W>=760?Math.min(330,Math.round(W*.3)):0}
+function bAreaW(){return W-bPanelW()}
 function bFit(){const bb=bBounds(wb),cols=Math.max(12,bb.x1-bb.x0+1+6),rows=Math.max(8,bb.y1-bb.y0+1+6);
- bcam.cs=Math.max(22,Math.min(64,W/cols,bAreaH()/rows));bcam.ccx=(bb.x0+bb.x1)/2;bcam.ccy=(bb.y0+bb.y1)/2}
-function bCell(x,y){return {cx:W/2+(x-bcam.ccx)*bcam.cs,cy:bAreaH()/2+(y-bcam.ccy)*bcam.cs}}
-function bPx(px,py){return {x:Math.round((px-W/2)/bcam.cs+bcam.ccx),y:Math.round((py-bAreaH()/2)/bcam.cs+bcam.ccy)}}
-function bFitIfNeeded(){const m=1.1*bcam.cs;for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>W-m||c.cy<m||c.cy>bAreaH()-m*.4){bFit();return}}}
-function bReady(){const w=Math.min(190,W-40);return {x:W/2-w/2,y:H-66,w,h:52}}
+ bcam.cs=Math.max(22,Math.min(64,bAreaW()/cols,bAreaH()/rows));bcam.ccx=(bb.x0+bb.x1)/2;bcam.ccy=(bb.y0+bb.y1)/2}
+function bCell(x,y){return {cx:bAreaW()/2+(x-bcam.ccx)*bcam.cs,cy:bAreaH()/2+(y-bcam.ccy)*bcam.cs}}
+function bPx(px,py){return {x:Math.round((px-bAreaW()/2)/bcam.cs+bcam.ccx),y:Math.round((py-bAreaH()/2)/bcam.cs+bcam.ccy)}}
+function bFitIfNeeded(){const m=1.1*bcam.cs;for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>bAreaW()-m||c.cy<m||c.cy>bAreaH()-m*.4){bFit();return}}}
+function bApart(){const r=bReady(),w=Math.min(130,r.x-14);return {x:r.x-w-10,y:r.y+6,w,h:40}}
+function bHintR(){const r=bReady(),w=Math.min(110,bAreaW()-r.x-r.w-14);return {x:r.x+r.w+10,y:r.y+6,w,h:40}}
+function overBtn(x,y){return inR(bReady(),x,y)||inR(bApart(),x,y)||(g.hints>0&&inR(bHintR(),x,y))}
+function apartB(){if(bEmpty(wb))return;snap();const all=Object.values(wb).sort((a,b)=>a-b);wb={};layoutLoose(wb,all);bsel={};bFit();msg=''}
+function bReady(){const w=Math.min(190,bAreaW()-40);return {x:bAreaW()/2-w/2,y:H-66,w,h:52}}
 // the part of your grid that will go into the game: real words that are all connected (the biggest group)
 function playableOf(b){
  let cur=cloneB(b);const conf=new Set(Object.values(g.board));
@@ -855,6 +861,8 @@ function confirmB(){
 function buildPointerDown(px,py,btn){
  msg='';
  if(btn===0&&inR(bReady(),px,py)){confirmB();return}
+ if(btn===0&&inR(bApart(),px,py)){apartB();return}
+ if(btn===0&&g.hints>0&&inR(bHintR(),px,py)){hintB();return}
  const c=bPx(px,py),k=bk(c.x,c.y),idx=wb[k];
  if(btn===0&&idx!==undefined&&py<bAreaH()+20){
   if(bsel[k]){bdrag={mode:'group',anchor:c,x:px,y:py,sx:px,sy:py,moved:false};return}
@@ -868,7 +876,7 @@ function buildDrop(){
   bsel={};for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx>=x0&&c.cx<=x1&&c.cy>=y0&&c.cy<=y1)bsel[k]=1}
   return}
  if(!d.moved)return;
- if(inR(bReady(),d.x,d.y))return;                      // let go on the button: nothing moves
+ if(overBtn(d.x,d.y))return;                      // let go on the button: nothing moves
  const c=bPx(d.x,d.y);
  if(d.mode==='tile'){
   const tk=bk(c.x,c.y);if(tk===d.key)return;
@@ -889,7 +897,7 @@ function drawSpell(){
  for(let y=gy0;y<H;y+=cs){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5)}
  ctx.stroke();
  ctx.fillStyle='rgba(70,52,24,.6)';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
- fit1c('Drag letters. Right-drag to pick a group. Only green words go into the game.',W/2,20,W-20);
+ fit1c('Drag letters. Right-drag to pick a group. Only green words go into the game.',bAreaW()/2,20,bAreaW()-20);
  const P=playableOf(wb),SB=boardStates(wb,P),st=SB.st,F=boardFactors(P,SCORE_MODE);
  // look up new words only after they stop changing
  const now=performance.now(),present={};
@@ -908,11 +916,11 @@ function drawSpell(){
  if(dragging){
   if(dragging.mode==='tile'){
    const c=bPx(dragging.x,dragging.y),cc=bCell(c.x,c.y);
-   ctx.save();ctx.strokeStyle=inR(bReady(),dragging.x,dragging.y)?'#d84a4a':'#2fa84f';ctx.lineWidth=3;ctx.setLineDash([6,4]);rr(cc.cx-sz/2,cc.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore();
+   ctx.save();ctx.strokeStyle=overBtn(dragging.x,dragging.y)?'#d84a4a':'#2fa84f';ctx.lineWidth=3;ctx.setLineDash([6,4]);rr(cc.cx-sz/2,cc.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore();
    tileBox(dragging.x-sz/2-2,dragging.y-sz/2-4,sz+4,sz+4,.95,GOLD);tileLetter(g.pool[dragging.idx].ch,dragging.x,dragging.y-4,sz*.66)}
   else if(dragging.mode==='group'){
    const c=bPx(dragging.x,dragging.y),dx=c.x-dragging.anchor.x,dy=c.y-dragging.anchor.y,keys=Object.keys(bsel).filter(k=>wb[k]!==undefined);
-   let good=!inR(bReady(),dragging.x,dragging.y);
+   let good=!overBtn(dragging.x,dragging.y);
    keys.forEach(k=>{const p=bxy(k),to=bk(p[0]+dx,p[1]+dy);if(wb[to]!==undefined&&!bsel[to])good=false});
    keys.forEach(k=>{const p=bxy(k),cc=bCell(p[0]+dx,p[1]+dy);ctx.save();ctx.strokeStyle=good?'#2fa84f':'#d84a4a';ctx.lineWidth=2.5;ctx.setLineDash([5,4]);rr(cc.cx-sz/2,cc.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore()});
    const ox=dragging.x-dragging.sx,oy=dragging.y-dragging.sy;
@@ -920,10 +928,28 @@ function drawSpell(){
   else if(dragging.mode==='box'){
    const x0=Math.min(dragging.sx,dragging.x),y0=Math.min(dragging.sy,dragging.y),w=Math.abs(dragging.x-dragging.sx),h=Math.abs(dragging.y-dragging.sy);
    ctx.save();ctx.fillStyle='rgba(70,130,255,.16)';ctx.fillRect(x0,y0,w,h);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(x0,y0,w,h);ctx.restore()}}
+ // your words and what they mean, on the far side
+ const pw=bPanelW();
+ if(pw){const px=W-pw;ctx.fillStyle='#fbf6e4';ctx.fillRect(px,0,pw,H);ctx.fillStyle='#e58f8a';ctx.fillRect(px+30,0,2,H);ctx.fillStyle='rgba(60,40,10,.25)';ctx.fillRect(px,0,3,H);
+  ctx.fillStyle=INK;ctx.font=fnt(20,true);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Your words',px+42,26);
+  const ws=SB.R.words.map(w=>({w:w.w,st:wordState(w.w),inP:w.cells.every(c=>P[bk(c.x,c.y)]!==undefined)}));
+  ws.sort((a,b)=>(b.inP-a.inP)||(b.w.length-a.w.length));
+  let y=54;
+  if(!ws.length){ctx.fillStyle='#8a7a5a';ctx.font=fnt(15);ctx.fillText('No words yet.',px+42,y+6)}
+  for(const it of ws){if(y>H-30)break;
+   ctx.fillStyle=it.inP?'#2f8a3f':it.st==='bad'?'#c03a2a':'#8a7a5a';ctx.font=fnt(17,true);ctx.textAlign='left';ctx.textBaseline='top';
+   ctx.fillText(it.w+(it.inP?'':it.st==='bad'?'  (not a word)':'  (not connected)'),px+42,y);y+=20;
+   if(it.st==='ok'){ensureDef(it.w);ctx.fillStyle='#4a3a28';ctx.font=fnt(14);const d=defOf(it.w)||'Looking up...';
+    const lines=Math.max(1,Math.min(3,Math.floor((H-30-y)/16)));wrap(d,px+42,y,pw-54,16,lines);
+    ctx.font=fnt(14);let n=1,line='';for(const wd of d.split(' ')){const tt=line?line+' '+wd:wd;if(ctx.measureText(tt).width>pw-54&&line){n++;line=wd}else line=tt}y+=Math.min(n,lines)*16}
+   y+=10}
+  ctx.textBaseline='middle'}
  // the only button
  const rb=bReady(),has0=!bEmpty(P);
  woodBtn(rb,'Ready',{hot:has0,size:24});
- if(has0){ctx.fillStyle='rgba(60,45,20,.75)';ctx.font=fnt(N?12:15,true);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Board x'+F.bm.toFixed(2),rb.x+rb.w+12,rb.y+rb.h/2)}
+ if(has0){ctx.fillStyle='rgba(60,45,20,.75)';ctx.font=fnt(N?12:15,true);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Board x'+F.bm.toFixed(2),12,rb.y+rb.h/2)}
+ woodBtn(bApart(),'Take apart',{size:N?13:16,dim:bEmpty(wb)});
+ if(g.hints>0)woodBtn(bHintR(),'Hint x'+g.hints,{size:N?13:16});
  if(msg){ctx.fillStyle='#8a2a1a';ctx.font=fnt(15,true);ctx.textAlign='center';ctx.textBaseline='middle';fit1c(msg,W/2,rb.y-14,W-20)}}
 // ================= UI: one cohesive "classroom" look =================
 // Chalkboard menus, notebook-paper play field, wooden tiles and buttons, cream index cards, one handwriting font.
