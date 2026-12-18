@@ -145,13 +145,14 @@ function fetchMuse(w){
   .then(r=>{clearTimeout(tm);if(!r.ok)throw 'error';return r.json()})
   .then(list=>{const it=list.find(o=>o.word===w&&o.defs&&o.defs.length);if(!it)throw 'none';
    // skip slang, dated, abbreviation and "synonym of" meanings; take the first normal one
-   const bad=/slang|dated|obsolete|vulgar|offensive|initialism|acronym|abbreviation|synonym of|alternative|misspelling/i;
+   const bad=/slang|dated|obsolete|vulgar|offensive|initialism|acronym|abbreviation|synonym of|terms relating|terms associated|alternative|misspelling/i;
    // proper nouns (names, places) do not count: drop those meanings, and if nothing is left the word is rejected
-   const nameWords=/given name|surname|first name|diminutive of|nickname|\bthe name of\b|\bthe government of\b|habitational|placename|number of places|unincorporated|\bcommunity (in|of)\b|\btownships?\b|neighbou?rhood (in|of)|census-designated|\b(a|the) (male|female) (name|given)/i;
+   const nameWords=/given name|surname|first name|diminutive of|nickname|\bthe name of\b|\bthe government of\b|radio station|television station|call letters|broadcasting|habitational|placename|number of places|unincorporated|\bcommunity (in|of)\b|\btownships?\b|neighbou?rhood (in|of)|census-designated|\b(a|the) (male|female) (name|given)/i;
    const placeWords=/\b(capital|city|town|village|hamlet|settlement|department|commune|county|province|region|district|island|river|lake|mountain|municipality|borough|parish|locale|suburb|country|republic|kingdom|state|territory)\b[^.]*\b(in|of|named after|on)\b/i;
-   const isProper=d=>{const t=d.split('\t')[1]||d,plain=t.replace(/\([^)]*\)|\[[^\]]*\]/g,'');
+   const isProper=d=>{if(/^[A-Z]\t/.test(d))return true;const t=d.split('\t')[1]||d,plain=t.replace(/\([^)]*\)|\[[^\]]*\]/g,'');
     return nameWords.test(plain)||plain.trim().startsWith(w[0].toUpperCase()+w.slice(1)+' ')||(placeWords.test(plain)&&/\s[A-Z][A-Za-z\-]+/.test(plain))};
-   const real=it.defs.filter(d=>!isProper(d));if(!real.length)throw 'proper';
+   if(it.defHeadword&&/[A-Z]/.test(it.defHeadword)&&!/[a-z]/.test(it.defHeadword.slice(1)))throw 'proper';   // WHEB, NASA: call letters and acronyms
+    const real=it.defs.filter(d=>!isProper(d));if(!real.length)throw 'proper';
    const pick=real.find(d=>!bad.test(d))||real[0];
    const p=pick.split('\t');return (POS[p[0]]||p[0])+': '+p[1].replace(/\s*\[.*$/,'').trim()},
    e=>{clearTimeout(tm);throw (e==='none'?'none':'error')})}
@@ -162,8 +163,8 @@ function fetchApi(w){
   .then(r=>{clearTimeout(tm);if(r.status===404)throw 'none';if(!r.ok)throw 'error';return r.json()})
   .then(d=>{const m=d[0].meanings.find(x=>!/proper/i.test(x.partOfSpeech));if(!m)throw 'none';return m.partOfSpeech+': '+m.definitions[0].definition},
    e=>{clearTimeout(tm);throw (e==='none'?'none':'error')})}
-let defCache={};try{defCache=JSON.parse(localStorage.getItem('wordsurv_defs2'))||{}}catch(e){}   // remembered between games, works offline
-function saveDef(w,t){defCache[w]=t;const k=Object.keys(defCache);if(k.length>800)delete defCache[k[0]];try{localStorage.setItem('wordsurv_defs2',JSON.stringify(defCache))}catch(e){}}
+let defCache={};try{defCache=JSON.parse(localStorage.getItem('wordsurv_defs3'))||{}}catch(e){}   // remembered between games, works offline
+function saveDef(w,t){defCache[w]=t;const k=Object.keys(defCache);if(k.length>800)delete defCache[k[0]];try{localStorage.setItem('wordsurv_defs3',JSON.stringify(defCache))}catch(e){}}
 function ensureDef(w){w=w.toLowerCase();if(defStatus[w])return;
  if(defCache[w]){defs[w]=defCache[w];defStatus[w]='found';return}
  defStatus[w]='loading';defs[w]='Looking up...';
