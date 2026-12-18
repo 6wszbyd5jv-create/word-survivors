@@ -44,12 +44,14 @@ const LETTERS={
  Z:{c:'#fff060',name:'Zap',desc:'Lightning strikes from this letter.',f:()=>0},
 };
 const VOWELS='AEIOU';
+const DMG_LETTERS='EBFNOWZ';   // the only letters that hurt numbers by themselves at the start
+function canHurt(w){return w.split('').some(ch=>DMG_LETTERS.includes(ch))}
 const BAG='EEEAAAIIIOOOUURRSSTTNNLLDDGGBCMPFHVWYKJXQZ';
 const WORDS3=('THE AND CAT DOG SUN RUN FUN BIG RED TOP HOT ARM EAR EYE LEG BOX CUP PEN BAG BED BUS CAR '+
  'DAY FLY GUN HAT ICE JAR KEY LID MAP NET OIL PIG RAT SAD TEN WAR YES ZOO JET AXE OAK WIN FOX SKY '+
  'ART BAT COW DIG EGG FAN GEM HIT INK JOY LAB MUD NUT OWL PAN SEA TAP VAN WAX ZIP TOE').split(' ');
 const BOSS_GOAL=5;   // you win by defeating this many bosses (there is no timer)
-const BASE={dmg:3,range:360,rate:2,shots:1,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:120,crit:0,critMul:2,armor:0,
+const BASE={dmg:3,range:360,rate:2,shots:0,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:120,crit:0,critMul:2,armor:0,
  regen:0,slow:0,bspeed:420,knock:0,leech:0,aura:0,orbs:0,vsBig:0,back:0,needMul:1,shield:0,zap:0,xpMul:1};
 const WIN_TIME=300,MAXLVL=5;
 let g,keys={},touch=null,state='play',choices=[],typed=[],msg='',s={...BASE};
@@ -65,7 +67,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function rngFor(tag){return mulberry32(hashSeed('word-survivors-'+dayKey()+'-'+tag))}
 function SR(){return(g&&g.sr)?g.sr():Math.random()}      // spawn randomness (same stream for everyone on a daily run)
 function D(){return DIFFS[isDaily()?1:diff]}               // the daily challenge always plays on Normal
-function dailyWord(){const ok=WORDS3.filter(w=>typeof WORDS==='undefined'||WORDS.has(w.toLowerCase()));return ok[Math.floor(rngFor('word')()*ok.length)]}
+function dailyWord(){const ok=WORDS3.filter(w=>canHurt(w)&&typeof WORDS==='undefined'||WORDS.has(w.toLowerCase()));return ok[Math.floor(rngFor('word')()*ok.length)]}
 function setMode(m){mode=m;try{localStorage.setItem('wordsurv_mode',m)}catch(e){}reset()}
 function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function beep(f,d,type,v){if(muted||!AC)return;try{const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.value=f;
@@ -574,6 +576,7 @@ function confirmStart(){
  ensureDef(w);const st=wordState(w);
  if(st==='wait'){msg='Checking the dictionary... press Enter again in a second';return}
  if(st==='bad'){msg='"'+w+'" has no dictionary entry';return}
+  if(!canHurt(w)){msg='Your word needs a letter that hurts: E B F N O W Z';return}
  g.pool=startL.map(ch=>({ch,lvl:1}));g.board={'0,0':0,'1,0':1,'2,0':2};g.starter=false;
  recompute(true);g.hp=s.maxHp;g.heroDef=w;msg='';state='play';recordWord();
  for(let i=0;i<7;i++)spawnEnemy(200+Math.random()*160)}
@@ -603,7 +606,7 @@ function update(dt){
   if(near.length){
    const tgt=near[0].e,col=s.slow?'#2aa8d8':has('A')?'#e03a2a':has('K')?'#8a7a60':'#e0a000';
    const r=Math.min(9,4+(s.dmg-1.2)*1.2+(has('K')?2:0)),len=(s.pierce?1.4:1)*(s.bspeed>430?1.5:1);
-   const shotsN=Math.max(1,Math.floor(s.shots+.001)),backN=Math.floor(s.back+.001);
+   const shotsN=Math.floor(s.shots+.001),backN=Math.floor(s.back+.001);
    const byD=g.lets.map(l=>({l,d:Math.hypot(g.x+l.dx-tgt.x,g.y+l.dy-tgt.y)})).sort((a,b)=>a.d-b.d);
    const fire=(l,a)=>g.bullets.push({x:g.x+l.dx,y:g.y+l.dy,vx:Math.cos(a)*s.bspeed,vy:Math.sin(a)*s.bspeed,life:s.range/s.bspeed,pierce:Math.floor(s.pierce+.001),hit:new Set(),col,r,len});
    for(let i=0;i<shotsN;i++){const l=byD[i%byD.length].l,a=Math.atan2(tgt.y-(g.y+l.dy),tgt.x-(g.x+l.dx))+(shotsN>1?(i-(shotsN-1)/2)*.08:0);fire(l,a)}
@@ -978,7 +981,8 @@ function drawStart(){
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=fnt(N?13:15,true);
  if(w3&&st==='wait'){ctx.fillStyle=GOLD;ctx.fillText('Checking the dictionary...',W/2,S.defY)}
  else if(w3&&st==='bad'){ctx.fillStyle='#ff9a8a';ctx.fillText('"'+w+'" is not a word we know',W/2,S.defY)}
- else if(ok){ctx.fillStyle='#d7e6d5';ctx.font=fnt(N?12:14);ensureDef(w);fit1(w.toLowerCase()+' - '+defOf(w),W/2,S.defY,Math.min(W-20,720))}
+ else if(ok&&!canHurt(w)){ctx.fillStyle='#ffd34a';ctx.fillText('Needs a letter that hurts: E B F N O W Z',W/2,S.defY)}
+  else if(ok){ctx.fillStyle='#d7e6d5';ctx.font=fnt(N?12:14);ensureDef(w);fit1(w.toLowerCase()+' - '+defOf(w),W/2,S.defY,Math.min(W-20,720))}
  if(S.diffs)S.diffs.forEach((r,i)=>woodBtn(r,DIFFS[i].n,{hot:diff===i,dim:diff!==i,size:15}));
  // what the letters do
  if(startL.length){paperCard(Math.max(8,W/2-330),S.infoY,Math.min(W-16,660),S.infoH,{fill:'#f6ecc0',border:'#d8c27a'});
