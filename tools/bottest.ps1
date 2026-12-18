@@ -43,12 +43,23 @@ function botBuild(){
    w.cells.forEach(function(c){var k=bk(c.x,c.y);if((R.cw[k]||[]).length<2){var idx=wb[k];delete wb[k];var p=parkFree(wb);wb[bk(p.x,p.y)]=idx}});
    hintAll();var n=placedOf(wb);if(n>bestN){bestN=n;bestB=cloneB(wb)}});
   wb=bestB}
- if(ST.build==="rebuild"){
-  var a=cloneB(wb),sa=scoreBoard(playableOf(a));
-  apartB();hintAll(ST.w);var sb=scoreBoard(playableOf(wb));
-  if(sa>=sb)wb=a}
+ if(ST.build==="rebuild"){   // take it all apart and try a few different first words; keep the best crossword found
+  var best=cloneB(wb),bs=scoreBoard(playableOf(best));
+  startWords().forEach(function(sw){
+   apartB();
+   var ks=Object.keys(wb),used={},ok=true;
+   for(var i=0;i<sw.length;i++){var k=ks.filter(function(q){return !used[q]&&g.pool[wb[q]].ch===sw[i]})[0];if(!k){ok=false;break}used[k]=1}
+   if(!ok)return;
+   var idxs=Object.keys(used).map(function(q){return wb[q]});Object.keys(used).forEach(function(q){delete wb[q]});
+   idxs.forEach(function(idx,i){wb[bk(i,0)]=idx});
+   hintAll(ST.w);var sc=scoreBoard(playableOf(wb));if(sc>bs){bs=sc;best=cloneB(wb)}});
+  wb=best}
  confirmB();if(state==="spell")keepOldB()}
-function looseOf(P){return g.pool.length-Object.keys(P).length}
+// a few different first words for a rebuild: the longest one, and one each of about 3, 5 and 7 letters
+function startWords(){var rack={};g.pool.forEach(function(t){rack[t.ch]=(rack[t.ch]||0)+1});var want={3:1,5:1,7:1},out=[],longest=null;
+ var fits=function(w){var c={};for(var i=0;i<w.length;i++){var ch=w[i];c[ch]=(c[ch]||0)+1;if(c[ch]>(rack[ch]||0))return false}return true};
+ var L=wordList();for(var i=0;i<L.length;i++){var w=L[i];if(w.length>g.pool.length||!fits(w))continue;if(!longest){longest=w;out.push(w)}if(want[w.length]){want[w.length]=0;out.push(w)}if(!want[3]&&!want[5]&&!want[7])break}
+ return out}function looseOf(P){return g.pool.length-Object.keys(P).length}
 function botPick(){var best=0,bv=-1e9,vr=g.pool.filter(function(p){return VOWELS.indexOf(p.ch)>=0}).length/Math.max(1,g.pool.length);
  choices.forEach(function(c,i){var L=c.letter,vow=VOWELS.indexOf(L)>=0,freq=BAG.split(L).length-1,v;
   if(ST.pick==="random")v=Math.random();

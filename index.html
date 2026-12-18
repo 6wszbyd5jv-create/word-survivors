@@ -781,7 +781,7 @@ function findHint(b){
  const at={};for(const k in b){const ch=g.pool[b[k]].ch;(at[ch]=at[ch]||[]).push(bxy(k))}
  let best=null,bestScore=-1;
  for(const w of list){
-  const len=w.length;if(HINT_W.u===1000&&HINT_W.l===1&&(len-1)*1000+99<bestScore)break;   // longest words first: nothing later can win
+  const len=w.length;if(HINT_W.u===1000&&HINT_W.l===1?(len-1)*1000+99<bestScore:(len-1)*HINT_W.u+2*len*HINT_W.c+len*HINT_W.l<bestScore)break;   // longest words first: nothing shorter can win   // longest words first: nothing later can win
   const need={};for(const ch of w)need[ch]=(need[ch]||0)+1;
   let deficit=0,hasRack=false,bad=false;
   for(const ch in need){const have=rack[ch]||0;if(have>0)hasRack=true;if(need[ch]>have){deficit+=need[ch]-have;if(deficit>2||!at[ch]){bad=true;break}}}
@@ -810,7 +810,7 @@ function undoB(){if(!bhist.length)return;wb=bhist.pop();bsel={};bFitIfNeeded()}
 function looseIdx(){const used=new Set(Object.values(wb)),r=[];g.pool.forEach((t,i)=>{if(!used.has(i))r.push(i)});return r}
 // new letters wait on the grid below your crossword, one square apart so they never touch
 function layoutLoose(b,list){
- const bb=bBounds(b),perRow=Math.max(6,Math.min(10,Math.ceil((bb.x1-bb.x0+1)/2)+1)),y0=bEmpty(b)?0:bb.y1+3;
+ const bb=bBounds(b),perRow=Math.max(6,Math.min(10,Math.ceil((bb.x1-bb.x0+1)/2)+1)),y0=bEmpty(b)?3:bb.y1+3;
  list.forEach((idx,n)=>{b[bk(bb.x0+(n%perRow)*2,y0+Math.floor(n/perRow)*2)]=idx})}
 function parkFree(b){const bb=bBounds(b),y0=bb.y1+3,nb=[[1,0],[-1,0],[0,1],[0,-1]];
  for(let r=0;r<80;r++)for(let c=0;c<12;c++){const x=bb.x0+c*2,y=y0+r*2;if(b[bk(x,y)]===undefined&&!nb.some(d=>b[bk(x+d[0],y+d[1])]!==undefined))return {x,y}}

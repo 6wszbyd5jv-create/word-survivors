@@ -30,4 +30,5 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## Bot styles (replaces careless/average/careful)
 - tools\bottest.ps1 now runs build styles: sloppy, lazy, tidy, long, dense (same dodging except sloppy).
 - Goal: longer runs come from smarter building. 2026-12-17: sloppy 2:04, lazy 4:44, tidy 7:56, long 9:14, dense 9:14.
-- Known: about 40% of runs in every style die at 2-4 min (first boss + swarms). long and dense gave identical death times; check the rebuild step.
+- Known: about 40% of runs in every style die at 2-4 min (first boss + swarms).
+- Fixed 2026-12-17: rebuild bots now try several first words (bot only); hints move loose letters away so they do not make junk words. long 7:35, dense 7:35 median (same early deaths, different late ones).
