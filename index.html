@@ -20,7 +20,7 @@ const LETTERS={
  B:{c:'#ff9a3c',name:'Bomb',desc:'Lobs a bomb that blasts a small area.',f:()=>0},
  C:{c:'#ff4fb0',name:'Comet',desc:'A slow fireball that bursts into sparks.',f:()=>0},
  D:{c:'#5a8cff',name:'Disc',desc:'A spinning disc that flies out and comes back.',f:()=>0},
- E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health. Thick outline.',f:(s,n)=>s.maxHp+=20*n},
+ E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health.',f:(s,n)=>s.maxHp+=20*n},
  F:{c:'#ff7a1a',name:'Flame',desc:'This letter breathes fire at nearby numbers.',f:()=>0},
  G:{c:'#f4d03f',name:'Gas',desc:'Leaves a poison cloud that grows.',f:()=>0},
  H:{c:'#e0b020',name:'Hazard',desc:'Drops big mines that blow up when touched.',f:()=>0},
@@ -350,7 +350,7 @@ function hurtEnemy(e,amt){
 // Example: 50 is divisible by 2, 5, 10, 25 and 50, so it has all of those powers.
 const ABIL={
  2:{s:'>>',n:'Swift (a bit faster)'},3:{s:'[]',n:'Shield (-25% damage)'},4:{s:'/',n:'Splits when killed'},
- 5:{s:'+',n:'Slow regen'},6:{s:'o',n:'Spits at you'},7:{s:'!',n:'Fast dashes'},8:{s:'#',n:'Heavy (+25% health, no push)'},
+ 5:{s:'+',n:'Slow regen'},6:{s:'o',n:'Hunter (speeds up when close)'},7:{s:'!',n:'Fast dashes'},8:{s:'#',n:'Heavy (+25% health, no push)'},
  9:{s:'~',n:'Big poison cloud'},10:{s:'*',n:'Summons now and then'},20:{s:'^',n:'Enrages when hurt'},
  25:{s:'x',n:'Big blast when killed'},50:{s:'T',n:'Tough (+75% health)'},100:{s:'G',n:'Giant (+100% health)'}};
 function child(x,y,v){return {x:x+(SR()-.5)*30,y:y+(SR()-.5)*30,v,hp:baseHp(v),sp:60,oh:0}}
@@ -358,8 +358,7 @@ function abilityTick(e,dt){
  const has=d=>e.ab.includes(d),dist=nearLetterDist(e.x,e.y);let m=1;
  if(e.boss){e.alive=(e.alive||0)+dt;m*=Math.min(1.8,1+e.alive/70)}   // a boss you do not kill keeps getting faster: you cannot circle it forever
  if(has(5)&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*.02*dt);
- if(has(6)){e.spitT=(e.spitT??2)-dt;if(e.spitT<=0&&dist<520&&g.eshots.length<60){e.spitT=3;
-  const a=Math.atan2(g.y-e.y,g.x-e.x);g.eshots.push({x:e.x,y:e.y,vx:Math.cos(a)*190,vy:Math.sin(a)*190,life:3.5})}}
+ if(has(6)&&dist<200)m*=1.6;   // no enemy bullets: hunters just rush you when they get close
  if(has(7)){e.dashT=(e.dashT??3)-dt;if(e.dashT<=0){e.dashT=2.5;e.dashing=.6}if(e.dashing>0){e.dashing-=dt;m*=e.boss?2:3.5}}
  if(has(9)&&dist<110){g.hp-=10*(1-s.armor)*dt;g.hurt=Math.max(g.hurt,.05)}
  if(has(10)){e.sumT=(e.sumT??5)-dt;if(e.sumT<=0&&g.enemies.length<290){e.sumT=8;g.enemies.push(child(e.x,e.y,1+Math.floor(Math.random()*3)))}}
@@ -466,7 +465,7 @@ function draw(){
  for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.t/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill();if(p.r>=3){ctx.strokeStyle='rgba(50,20,0,.45)';ctx.lineWidth=1;ctx.stroke()}}ctx.globalAlpha=1;
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.fillStyle='#ff6a4a';for(const p of g.eshots){ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),6,0,6.283);ctx.fill()}
+ 
  for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${(e.boss?64:fsz(e.v))*pop}px "Patrick Hand",Georgia`;
   ctx.fillStyle=e.flash>0?'#111':s.slow?'hsl(195,75%,36%)':`hsl(${355-Math.min(Math.log10(e.v)/3,1)*95},70%,${Math.max(32,42-e.v*.03)}%)`;
   {const fill=ctx.fillStyle,fz=(e.boss?64:fsz(e.v))*pop,txt=String(e.v);
@@ -678,8 +677,8 @@ function update(dt){
   if(e.boss){e.cd-=dt;
    if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(12);e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
   else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v));e.hp=0;e.crash=1}}
- for(const p of g.eshots){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(nearLetterDist(p.x,p.y)<CELL*.5+6){p.life=0;hitPlayer(8)}}
- g.eshots=g.eshots.filter(p=>p.life>0);
+ 
+ 
  let dead;
  while((dead=g.enemies.filter(e=>e.hp<=0&&!e.done)).length){for(const e of dead){e.done=1;kill(e)}}
  g.enemies=g.enemies.filter(e=>e.hp>0);
