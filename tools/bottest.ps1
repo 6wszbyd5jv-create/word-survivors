@@ -18,7 +18,7 @@
 #
 # Goal (agreed with Noah 2026-12-17): longer runs should come from smarter building.
 #   sloppy ~1-2.5 min, lazy ~2-3.5 min, tidy in between, long/dense ~10-20 min. Nobody lives forever.
-param([int]$runs=10,[int]$maxT=1500,[string]$styles='sloppy,lazy,tidy,long,dense')
+param([int]$runs=10,[int]$maxT=1500,[string]$styles='sloppy,lazy,tidy,long,dense',[int]$parallel=3)
 $root=Split-Path $PSScriptRoot -Parent
 $h=[IO.File]::ReadAllText("$root\index.html")
 $head='<script>window.__errs=[];window.addEventListener("error",function(e){__errs.push(e.message+" @"+e.lineno)});</script><script src="words.js">'
@@ -119,8 +119,20 @@ setTimeout(function(){try{localStorage.setItem("wordsurv_seen","1");window.reque
  }catch(e){document.title="EXC "+e.message+" "+(e.stack||"").slice(0,200)}},300);
 </script></body>
 "@
-[IO.File]::WriteAllText("$root\t_bot.html",$h.Replace('</body>',$t))
-$o=& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --virtual-time-budget=600000 --dump-dom "file:///$($root -replace '\\','/')/t_bot.html" 2>&1 | Out-String
-$i=$o.IndexOf('<title'); if($i -ge 0){ ($o.Substring($i,[Math]::Min(1800,$o.Length-$i)) -split '</title>')[0] -replace '<title>','' } else { "no result for $style" }
-Remove-Item "$root\t_bot.html" -ErrorAction SilentlyContinue
+[IO.File]::WriteAllText("$root\t_bot_$style.html",$h.Replace('</body>',$t))
+}
+# run the styles side by side ($parallel at a time), each in its own headless Edge
+$queue=[System.Collections.Queue]::new($styles.Split(','));$running=@()
+while($queue.Count -or $running.Count){
+ while($queue.Count -and $running.Count -lt $parallel){$st=$queue.Dequeue()
+  $ud="$env:TEMP\ws_bot_$st";$outF="$root\t_bot_$st.out"
+  $pr=Start-Process "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" -ArgumentList "--headless=new","--disable-gpu","--user-data-dir=$ud","--virtual-time-budget=600000","--dump-dom","file:///$($root -replace '\\','/')/t_bot_$st.html" -RedirectStandardOutput $outF -RedirectStandardError "$outF.err" -PassThru -WindowStyle Hidden
+  $running+=@{p=$pr;st=$st;f=$outF}}
+ Start-Sleep 3
+ foreach($r in @($running)){ if($r.p.HasExited){
+  $o=$null;for($try=0;$try -lt 20 -and $o -eq $null;$try++){try{$o=[IO.File]::ReadAllText($r.f)}catch{Start-Sleep 1}}   # Edge may still hold the file for a moment
+  if($o -eq $null){$o=''};$i=$o.IndexOf('<title')
+  if($i -ge 0){ ($o.Substring($i,[Math]::Min(1800,$o.Length-$i)) -split '</title>')[0] -replace '<title>','' } else { "no result for $($r.st)" }
+  Remove-Item $r.f,"$($r.f).err","$root\t_bot_$($r.st).html" -ErrorAction SilentlyContinue
+  $running=@($running | ? { $_.st -ne $r.st })}}
 }

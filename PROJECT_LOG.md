@@ -39,3 +39,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Facing weapons aim at the closest number within 70 degrees of where you move.
 - Long words: +10% per letter past 3. Hover a green letter on the build screen for the multiplier breakdown.
 - Bots (5 runs, 15 min cap): sloppy 2:15, lazy 4:27, tidy 2:41, long 3:24 (builds 1-2 long words, no crossings), dense 12:45 (real crossing search).
+
+## 2026-12-18 long-word bonus and faster tests
+- Long-word bonus: (1 + letters^2/20) / 1.45, so 3 letters = x1, 5 = x1.55, 7 = x2.4, 2 letters = x0.83 (LEN_K in index.html).
+- Hints skip words fast with letter bit masks. tools\bottest.ps1 runs styles side by side (-parallel 5): 5 styles x 8 runs in about 17 min.
+- Result (8 runs): sloppy ~2:15, long 4:43, lazy 11:32, tidy 16:37, dense 22:47. Strategy order is right; all are easier than the targets.
