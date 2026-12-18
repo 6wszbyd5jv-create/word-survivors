@@ -763,7 +763,7 @@ function moveCur(dx,dy){if(!bcur)autoCursor();bcur={x:bcur.x+dx,y:bcur.y+dy}}
 function typeLetter(ch,idxForce){
  if(!bcur)autoCursor();
  const k=bk(bcur.x,bcur.y),ex=wb[k];
- if(ex!==undefined){if(g.pool[ex].ch===ch){advanceCur();return}msg='That square already has a '+g.pool[ex].ch+'. Press Delete first.';beep(200,.1,'square',.04);return}
+ if(ex!==undefined){if(g.pool[ex].ch===ch){advanceCur();return}advanceCur();return typeLetter(ch,idxForce)}   // a letter is selected: type into the arrow square
  if(!canPlace(wb,bcur.x,bcur.y)){msg='Letters must touch your crossword.';beep(200,.1,'square',.04);return}
  let idx=idxForce;if(idx===undefined)idx=rackList().find(i=>g.pool[i].ch===ch);
  if(idx===undefined){msg='You do not have a '+ch+' in your rack.';beep(200,.1,'square',.04);return}
@@ -860,8 +860,14 @@ function drawSpell(){
   const f=F.f[k];if(f>1.05&&sz>=32){const label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8;
    ctx.fillStyle='#ffd34a';rr(c.cx+sz/2-tw+2,c.cy-sz/2-4,tw,Math.max(13,sz*.34),6);ctx.fill();ctx.strokeStyle='#8a6a2a';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,c.cx+sz/2-tw/2+2,c.cy-sz/2-4+Math.max(13,sz*.34)/2+1);ctx.restore()}}
  // the cursor
- if(bcur){const c=Ly.cellC(bcur.x,bcur.y);ctx.save();ctx.strokeStyle=GOLD;ctx.lineWidth=3;rr(c.cx-cs/2+1,c.cy-cs/2+1,cs-2,cs-2,8);ctx.stroke();
-  ctx.fillStyle=INK;ctx.font=fnt(Math.max(10,cs*.3),true);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(bdir==='H'?'\u25b6':'\u25bc',c.cx+(bdir==='H'?cs*.32:0),c.cy+(bdir==='V'?cs*.32:0)+(wb[bk(bcur.x,bcur.y)]===undefined?0:-cs*.28));ctx.restore()}
+  if(bcur){const c=Ly.cellC(bcur.x,bcur.y),onL=wb[bk(bcur.x,bcur.y)]!==undefined;ctx.save();ctx.strokeStyle=GOLD;ctx.lineWidth=3;rr(c.cx-cs/2+1,c.cy-cs/2+1,cs-2,cs-2,8);ctx.stroke();
+   let tx=bcur.x,ty=bcur.y,n=0;const ddx=bdir==='H'?1:0,ddy=bdir==='V'?1:0;while(wb[bk(tx,ty)]!==undefined&&n++<80){tx+=ddx;ty+=ddy}   // the next empty square along the arrow
+   const t=Ly.cellC(tx,ty);
+   if(onL){ctx.fillStyle='rgba(255,211,74,.28)';rr(t.cx-cs/2+1,t.cy-cs/2+1,cs-2,cs-2,8);ctx.fill();ctx.setLineDash([5,4]);ctx.lineWidth=2;rr(t.cx-cs/2+1,t.cy-cs/2+1,cs-2,cs-2,8);ctx.stroke();ctx.setLineDash([])}
+   // a chunky gold arrow with a brown outline, like the wooden tiles
+   const r=cs*.26,bob=Math.sin(performance.now()/260)*cs*.03;ctx.translate(t.cx+(bdir==='H'?bob:0),t.cy+(bdir==='V'?bob:0));if(bdir==='V')ctx.rotate(Math.PI/2);
+   ctx.beginPath();ctx.moveTo(r*1.05,0);ctx.lineTo(-r*.55,-r*.95);ctx.lineTo(-r*.2,0);ctx.lineTo(-r*.55,r*.95);ctx.closePath();
+   ctx.lineJoin='round';ctx.lineWidth=Math.max(2,cs*.07);ctx.strokeStyle='#5a3a1a';ctx.stroke();ctx.fillStyle='#ffd34a';ctx.fill();ctx.restore()}
  if(bdrag&&bdrag.moved){const c=Ly.pxCell(bdrag.x,bdrag.y),tmp=cloneB(wb);if(bdrag.src==='board')delete tmp[bk(bdrag.from.x,bdrag.from.y)];
   const good=inR(A,bdrag.x,bdrag.y)&&canPlace(tmp,c.x,c.y),cc=Ly.cellC(c.x,c.y);
   ctx.save();ctx.strokeStyle=good?'#2fa84f':'#d84a4a';ctx.lineWidth=3;rr(cc.cx-cs/2+2,cc.cy-cs/2+2,cs-4,cs-4,8);ctx.stroke();ctx.restore()}
