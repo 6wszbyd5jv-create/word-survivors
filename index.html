@@ -15,79 +15,109 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W,H,DPR=1;function fit(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',fit);fit();
 
 // ---------- Letters. c = tint. n = that letter's level. ----------
+// ---------- Letters. Every letter has a WEAPON (when it starts a word) and a BOOST (when it is inside a word). ----------
+// w = weapon name, wd = what it does, b = boost name, bd = what the boost does (per letter, times that letter's x number)
 const LETTERS={
- A:{c:'#ff5a4a',name:'Aggregate',desc:'Pull gems from 35% farther. Purple ring.',f:(s,n)=>s.magnet*=1+.35*n},
- B:{c:'#ff9a3c',name:'Bomb',desc:'Lobs a bomb that blasts a small area.',f:()=>0},
- C:{c:'#ff4fb0',name:'Comet',desc:'A slow fireball that bursts into sparks.',f:()=>0},
- D:{c:'#5a8cff',name:'Disc',desc:'A spinning disc that flies out and comes back.',f:()=>0},
- E:{c:'#ffd34a',name:'Endurance',desc:'+20 max health.',f:(s,n)=>s.maxHp+=20*n},
- F:{c:'#ff7a1a',name:'Flame',desc:'Breathes fire the way you move.',f:()=>0},
- G:{c:'#f4d03f',name:'Gas',desc:'Leaves a poison cloud that grows.',f:()=>0},
- H:{c:'#e0b020',name:'Hazard',desc:'Drops big mines behind you as you move.',f:()=>0},
- I:{c:'#6fe6ff',name:'Impatience',desc:'Move 12% faster. Leaves a trail.',f:(s,n)=>s.speed*=1+.12*n},
- J:{c:'#ffffff',name:'Javelin',desc:'A long spear, thrown the way you move, that pierces everything.',f:()=>0},
- K:{c:'#c8b8a0',name:'Kunai',desc:'Throws 3 fast knives the way you are moving.',f:()=>0},
- L:{c:'#d02050',name:'Laser',desc:'A long beam the way you move. Hits every number in the line.',f:()=>0},
- M:{c:'#b070ff',name:'Missile',desc:'A homing missile that blows up.',f:()=>0},
- N:{c:'#ffa040',name:'Nova',desc:'A burning ring around this letter hurts numbers.',f:()=>0},
- O:{c:'#c090ff',name:'Outlast',desc:'Heal 1 HP per second. Green glow.',f:(s,n)=>s.regen+=n},
- P:{c:'#9fd0ff',name:'Plasma',desc:'A slow ball, fired the way you move, that grinds through numbers.',f:()=>0},
- Q:{c:'#e070ff',name:'Quills',desc:'Shoots 8 spikes in a circle.',f:()=>0},
- R:{c:'#80ff80',name:'Ricochet',desc:'A shot that bounces from number to number.',f:()=>0},
- S:{c:'#ffe860',name:'Shotgun',desc:'A short blast of 6 pellets the way you move.',f:()=>0},
- T:{c:'#5ac83a',name:'Toxic',desc:'Lobs a toxic bomb that leaves a poison puddle.',f:()=>0},
- U:{c:'#60c0ff',name:'Untouchable',desc:'A bubble blocks a hit, then recharges.',f:(s,n)=>s.shield+=n},
- V:{c:'#c03030',name:'Vortex',desc:'A whirlpool pulls numbers in and hurts them.',f:()=>0},
- W:{c:'#e0e0e0',name:'Wave',desc:'This letter sends out a shockwave that pushes numbers away.',f:()=>0},
- X:{c:'#ff90e0',name:'Cross',desc:'Fires 4 shots in an X.',f:()=>0},
- Y:{c:'#a0ff60',name:'Yo-yo',desc:'A yo-yo spins out up, right, down and left, around and around.',f:()=>0},
- Z:{c:'#fff060',name:'Zap',desc:'Lightning strikes from this letter.',f:()=>0},
+ A:{c:'#ff5a4a',w:'Arc',wd:'a sweeping slash the way you move',b:'Aggregate',bd:'+15% gem pull'},
+ B:{c:'#ff9a3c',w:'Bomb',wd:'lobs a bomb that blasts an area',b:'Bounce',bd:'+0.25 bounces per shot'},
+ C:{c:'#ff4fb0',w:'Comet',wd:'a slow fireball that bursts into sparks',b:'Cold',bd:'hits slow numbers +1.5%'},
+ D:{c:'#5a8cff',w:'Disc',wd:'a spinning disc that flies out and comes back',b:'Damage',bd:'+8% damage'},
+ E:{c:'#ffd34a',w:'Echo',wd:'a ring that pulses 3 times on a number',b:'Endurance',bd:'+10 max health'},
+ F:{c:'#ff7a1a',w:'Flame',wd:'breathes fire the way you move',b:'Fever',bd:'hits burn for +3 damage a second'},
+ G:{c:'#f4d03f',w:'Gas',wd:'leaves a poison cloud that grows',b:'Greed',bd:'+5% xp from gems'},
+ H:{c:'#e0b020',w:'Hazard',wd:'drops big mines behind you',b:'Homing',bd:'shots curve toward numbers +10%'},
+ I:{c:'#6fe6ff',w:'Ice',wd:'icicles that slow numbers',b:'Immediately',bd:'-1.5% time between shots'},
+ J:{c:'#ffffff',w:'Javelin',wd:'a long spear the way you move, pierces all',b:'Jet',bd:'+10% shot speed and reach'},
+ K:{c:'#c8b8a0',w:'Kunai',wd:'3 fast knives the way you move',b:'Knock',bd:'hits push numbers back more'},
+ L:{c:'#d02050',w:'Laser',wd:'a long beam the way you move',b:'Lethal',bd:'+6% damage to big numbers'},
+ M:{c:'#b070ff',w:'Missile',wd:'a homing missile that blows up',b:'Multi',bd:'+0.25 extra shots'},
+ N:{c:'#ffa040',w:'Nova',wd:'a burning ring around the word',b:'Nuke',bd:'kills explode +1.5% of the time'},
+ O:{c:'#c090ff',w:'Orbit',wd:'an orb that circles the word',b:'Outlast',bd:'heal +0.3 health a second'},
+ P:{c:'#9fd0ff',w:'Plasma',wd:'a slow ball the way you move, grinds through',b:'Pierce',bd:'shots go through +0.34 more'},
+ Q:{c:'#e070ff',w:'Quills',wd:'8 spikes in a circle',b:'Quality',bd:'+1.5% critical hit chance'},
+ R:{c:'#80ff80',w:'Ricochet',wd:'a shot that bounces between numbers',b:'Range',bd:'+8% range'},
+ S:{c:'#ffe860',w:'Shotgun',wd:'6 pellets the way you move',b:'Swift',bd:'+4% move speed'},
+ T:{c:'#5ac83a',w:'Toxic',wd:'lobs a toxic bomb that leaves a puddle',b:'Thorns',bd:'numbers touching you take +4 damage a second'},
+ U:{c:'#60c0ff',w:'UFO',wd:'a saucer that flies around and zaps below it',b:'Untouchable',bd:'a bubble blocks hits, recharges 8% faster'},
+ V:{c:'#c03030',w:'Vortex',wd:'a whirlpool that pulls numbers in',b:'Vampire',bd:'heal +0.1 health per hit'},
+ W:{c:'#e0e0e0',w:'Wave',wd:'a ring that pushes numbers away',b:'Wide',bd:'+8% bigger shots and areas'},
+ X:{c:'#ff90e0',w:'Cross',wd:'4 shots in an X',b:'eXecute',bd:'+15% critical hit damage'},
+ Y:{c:'#a0ff60',w:'Yo-yo',wd:'spins out up, right, down and left',b:'Yell',bd:'hits stun numbers +0.04s'},
+ Z:{c:'#fff060',w:'Zap',wd:'lightning strikes a nearby number',b:'Zing',bd:'hits spark to another number +2% of the time'},
 };
-// ---------- Weapons: every consonant is a different weapon that comes out of its own letter ----------
-const CAL={B:0.531,C:0.684,D:0.339,F:5.171,G:0.22,H:0.501,J:1.89,K:3.821,L:1.959,M:1.008,N:3.561,P:2.958,Q:4.128,R:0.401,S:1.947,T:0.15,V:0.15,W:0.357,X:1.538,Y:2.303,Z:1.447};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
-function letterPow(ch){return VOWELS.includes(ch)?1:(.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
+for(const ch in LETTERS){const L=LETTERS[ch];L.name=L.w+' / '+L.b;L.desc='Starts a word: '+L.wd+'. Inside a word: '+L.bd+'.';L.f=()=>0}
+// Boosts. k = what it adds to, v = amount per letter unit, cap = most it can reach, g = helps the player (any word),
+// proj = only works on flying shots (on other weapons it gives +8% damage instead)
+const BOOST={
+ A:{k:'magnet',v:.15,g:1}, B:{k:'bounce',v:.25,proj:1}, C:{k:'slow',v:.015,cap:.7}, D:{k:'dmg',v:.08},
+ E:{k:'maxHp',v:10,g:1}, F:{k:'burn',v:3}, G:{k:'xp',v:.05,g:1}, H:{k:'home',v:.1,proj:1},
+ I:{k:'cd',v:.015,cap:.6}, J:{k:'jet',v:.1,proj:1}, K:{k:'knock',v:8}, L:{k:'lethal',v:.06},
+ M:{k:'multi',v:.25}, N:{k:'nuke',v:.015,cap:.6}, O:{k:'regen',v:.3,g:1}, P:{k:'pierce',v:.34,proj:1},
+ Q:{k:'crit',v:.015,cap:.75}, R:{k:'range',v:.08}, S:{k:'speed',v:.04,g:1}, T:{k:'thorns',v:4,g:1},
+ U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.1}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
+ Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
+// ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
+let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
+const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:12,G:0.183,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.114,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
-function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg},o))}
-function blast(x,y,r,dmg,col){g.fx.push({ring:1,x,y,t:.35,max:.35,r,col});
+function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
+// after a word fires, give its new shots, puddles, mines, bombs and waves that word's boosts
+function applyBoosts(b,n0){const W1=1+b.wide;
+ for(let i=n0.bu;i<g.bullets.length;i++){const q=g.bullets[i];q.wb=b;
+  if(b.pierce)q.pierce+=Math.floor(b.pierce+Math.random());
+  if(b.bounce)q.bounce=(q.bounce||0)+Math.floor(b.bounce+Math.random());
+  if(b.home)q.home=Math.max(q.home||0,b.home*3);
+  const jm=1+b.jet;q.vx*=jm;q.vy*=jm;q.life*=1+b.range;q.r*=W1;if(q.boom)q.boom*=W1;if(b.knock)q.kb=(q.kb==null?4:q.kb)+b.knock}
+ for(let i=n0.zo;i<g.zones.length;i++){const z=g.zones[i];z.wb=b;z.r*=W1}
+ for(let i=n0.mi;i<g.mines.length;i++){const m=g.mines[i];m.wb=b;m.R=(m.R||92)*W1}
+ for(let i=n0.bo;i<g.bombs.length;i++){const q=g.bombs[i];q.wb=b;if(q.zone)q.zone=Object.assign({},q.zone,{r:q.zone.r*W1})}
+ for(let i=n0.wa;i<g.waves.length;i++){const w=g.waves[i];w.wb=b;w.R*=(1+b.range)*W1}}
+function blast(x,y,r,dmg,col,wb){if(wb)r*=1+wb.wide;g.fx.push({ring:1,x,y,t:.35,max:.35,r,col});
  for(let i=0;i<12;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(x,y,Math.cos(a)*v,Math.sin(a)*v,.4,col,3)}
- for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+er(e)*.4)hurtEnemy(e,dmg)}
-function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b.dmg,b.col);
+ for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+er(e)*.4)hurtEnemy(e,dmg,wb)}
+function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b.dmg,b.col,b.wb);
  if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff6ab0',k:'pellet',dmg:b.spark})}
 // facing weapons aim at the closest number in front of you (within 70 degrees), or straight ahead
 function faceTarget(x,y,R){const fa=Math.atan2(g.faceY??0,g.faceX??1);let best=null,bd=R;for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-x,e.y-y);if(d>=bd)continue;let da=Math.abs(Math.atan2(e.y-y,e.x-x)-fa);if(da>Math.PI)da=6.283-da;if(da<1.22){bd=d;best=e}}return best||{x:x+Math.cos(fa)*200,y:y+Math.sin(fa)*200}}
 function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
 const WPN={
+ A:{cd:1.4,face:1,rng:.3,fn:(l,x,y,t)=>{const a0=aimAt(x,y,t),R=115*(1+CUR.range)*(1+CUR.wide);   // Arc: a sweeping slash in front of you
+  for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,d=Math.hypot(ex,ey);if(d-er(e)>R)continue;let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<1.05)hurtEnemy(e,wd(2.2,l),CUR)}
+  g.fx.push({arc:1,x,y,a:a0,r:R,t:.2,max:.2})}},
+ E:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.echoes.push({x:t.x,y:t.y,n:3,t:0,r:60,dmg:wd(1.5,l),wb:CUR})},   // Echo: a ring that pulses 3 times
+ I:{cd:1.3,proj:1,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i+=2)shot(x,y,a+i*.07,{sp:430,life:1,r:4,len:2.4,col:'#9fe8ff',k:'icicle',slowHit:.3,dmg:wd(1.4,l)})}},   // Ice
  B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*.56*(l.pw||1)})},
- C:{cd:2.4,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(2.8,l),spark:wd(1,l)})},
- D:{cd:2.2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(2,l),nodecay:1,kb:2})},
+ C:{cd:2.4,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(2.8,l),spark:wd(1,l)})},
+ D:{cd:2.2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(2,l),nodecay:1,kb:2})},
  G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
  H:{cd:2.4,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;g.mines.push({x,y,t:16,arm:.6,dmg:wd(3.5,l),R:92})}},
- J:{cd:1.6,face:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
- K:{cd:1.1,face:1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
+ J:{cd:1.6,face:1,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
+ K:{cd:1.1,face:1,proj:1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
  L:{cd:2,face:1,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
   for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9)hurtEnemy(e,wd(2.8,l))}
   g.fx.push({beam:1,x1:x,y1:y,x2:x+dx*len,y2:y+dy*len,t:.2,max:.2})}},
- M:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,k:'missile',boom:46,dmg:wd(2.8,l)})},
- P:{cd:3.6,face:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(1,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
- Q:{cd:3,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(1.5,l)})}},
- R:{cd:2,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(2,l),nodecay:1})},
- S:{cd:1.5,face:1,rng:.7,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.2,l),kb:8})}},
+ M:{cd:2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,k:'missile',boom:46,dmg:wd(2.8,l)})},
+ P:{cd:3.6,face:1,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(1,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
+ Q:{cd:3,proj:1,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(1.5,l)})}},
+ R:{cd:2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(2,l),nodecay:1})},
+ S:{cd:1.5,face:1,proj:1,rng:.7,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.2,l),kb:8})}},
  T:{cd:3.2,rng:1.1,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.55,f:l.f,zone:{r:62,t:4,max:4,dps:wd(5,l),kind:'toxic'}})},
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65*(l.pw||1),hit:new Set()})},
- X:{cd:1.4,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
+ X:{cd:1.4,proj:1,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
  Z:{cd:1.8,rng:1.2,fn:(l,x,y)=>{const c=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<s.range*1.2);if(c.length){const e=c[Math.floor(Math.random()*c.length)];hurtEnemy(e,wd(2.5,l));g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:x,fy:y})}}}
 };
 const VOWELS='AEIOU';
-const DMG_LETTERS='BCDFGHJKLMNPQRSTVWXYZ';   // every consonant is a weapon; vowels only keep you alive
+const DMG_LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';   // every letter is a weapon when it starts a word
 function canHurt(w){return w.split('').some(ch=>DMG_LETTERS.includes(ch))}
 const BAG='EEEAAIIOOUUBCDDFGHJKLLMMNNPPQRRSSTTVWXYZ';
 const WORDS3=('THE AND CAT DOG SUN RUN FUN BIG RED TOP HOT ARM EAR EYE LEG BOX CUP PEN BAG BED BUS CAR '+
  'DAY FLY GUN HAT ICE JAR KEY LID MAP NET OIL PIG RAT SAD TEN WAR YES ZOO JET AXE OAK WIN FOX SKY '+
  'ART BAT COW DIG EGG FAN GEM HIT INK JOY LAB MUD NUT OWL PAN SEA TAP VAN WAX ZIP TOE').split(' ');
 const BOSS_GOAL=5;   // you win by defeating this many bosses (there is no timer)
-const BASE={dmg:5,range:360,rate:2,shots:0,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:160,crit:0,critMul:2,armor:0,
- regen:.5,slow:0,bspeed:420,knock:0,leech:0,aura:0,orbs:0,vsBig:0,back:0,needMul:1,shield:0,zap:0,xpMul:1};
+const BASE={dmg:9,range:360,rate:2,shots:0,pierce:0,bomb:0,flame:0,whip:0,magnet:110,speed:150,maxHp:160,crit:0,critMul:2,armor:0,
+ regen:.5,thorns:0,slow:0,bspeed:420,knock:0,leech:0,aura:0,orbs:0,vsBig:0,back:0,needMul:1,shield:0,zap:0,xpMul:1};
 const WIN_TIME=300,MAXLVL=5;
 let g,keys={},touch=null,state='play',choices=[],typed=[],msg='',s={...BASE};
 let paused=false,muted=false,AC=null;const sfxT={};
@@ -137,7 +167,7 @@ function endRun(st){
 
 function reset(){
  paused=false;
- g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
+ g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
   xp:0,xpTotal:0,bossKills:0,endless:true,run:{words:0,longestW:'',longestLen:0,bestW:'',bestS:0,bigKill:0},lastScore:0,need:needFor(1),level:1,t:0,cd:0,spawn:0,enemies:[],bullets:[],gems:[],fx:[],parts:[],bombs:[],trail:[],hurt:0,kills:0,
   zapT:0,shieldT:0,shieldUp:true,orbA:0,bombT:1,whipT:1,whipSide:1,trailT:0,heroDef:''};
  recompute(true);
@@ -278,7 +308,7 @@ function openLevel(){
  while(picks.length<3)take(BAG.split(""));   // the rest are new letters when possible
  for(let i=picks.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]]}g.picksLeft=1;g.picksTotal=1;   // one letter per level
  choices=picks.map(L=>{const o=g.pool.find(t=>t.ch===L);
-  return {taken:false,letter:L,title:LETTERS[L].name,text:LETTERS[L].desc,tag:VOWELS.includes(L)?'Survival':'Weapon'}});
+  return {taken:false,letter:L,title:LETTERS[L].name,text:LETTERS[L].desc,tag:'Weapon + Boost'}});
  state='level'}
 function reroll(){if(g.rerolls>0&&g.picksLeft===g.picksTotal){g.rerolls--;g.rerollsUsed=(g.rerollsUsed||0)+1;beep(400,.08,'triangle',.05);openLevel()}}
 function pickChoice(i){ // you now take TWO of the three letters
@@ -322,7 +352,7 @@ function spawnEnemy(dd){
  const r=SR();
  if(g.t>30&&r<.15){e.v=Math.min(v,3);e.hp=e.v*1.1;e.sp*=1.8;e.kind='run'}        // fast, weak runners
  else if(g.t>60&&r<.25){e.v=Math.max(v,6);e.hp=baseHp(e.v)*1.2;e.sp*=.65;e.kind='tank'}  // slow, tough tanks
- e.hp*=(1+g.t/400)*(1+Math.pow(Math.max(0,g.t-180)/300,1.9))*D().hp;   // numbers get tougher over time
+ e.hp*=(1+g.t/400)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*D().hp;   // numbers get tougher over time
  if(e.v>=10&&e.v%10===0){
   e.ab=Object.keys(ABIL).map(Number).filter(d=>e.v%d===0);
   // Balance: 2, 5 and 10 are on EVERY multiple of 10, so they are weak. Rarer divisors are stronger.
@@ -338,16 +368,27 @@ function spawnBoss(){
  const a=SR()*6.283,d=Math.hypot(W,H)/2+40;
  // A boss is just a HUGE number. These have many divisors, so they get many powers at once.
  g.bossN=(g.bossN||0)+1;const BV=[1260,2520,5040,10080,20160,50400],v=g.bossN<=BV.length?BV[g.bossN-1]:50400*(g.bossN-BV.length+1);
- const hp=.6*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,1.9))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
+ const hp=(g.bossN===1?.35:.6)*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
  b.ab=Object.keys(ABIL).map(Number).filter(dv=>v%dv===0&&![5,9,10,20].includes(dv));   // bosses skip regen, poison, summons and enrage
  if(b.ab.includes(2))b.sp*=1.12;
  g.enemies.push(b);
  g.fx.push({x:g.x,y:g.y-60,t:1.2,txt:'BOSS '+v+'!',bad:1});beep(90,.5,'sawtooth',.07);
 }
-function hurtEnemy(e,amt){
+// wb = the boosts of the word that made this hit. tick = a little bit of damage every frame (flames, rings, puddles)
+function hurtEnemy(e,amt,wb,tick){
  if(e.ab&&e.ab.includes(3))amt*=.75;
- if(e.v>=6)amt*=1+s.vsBig;
- const crit=Math.random()<s.crit;if(crit)amt*=s.critMul;
+ let crit=false;
+ if(wb){
+  if(e.v>=10||e.boss)amt*=1+wb.lethal;
+  const cm=2+wb.critDmg;
+  if(tick)amt*=1+wb.crit*(cm-1);else if(Math.random()<wb.crit){crit=true;amt*=cm}
+  if(wb.slow>0){e.slowA=Math.max(e.slowA||0,Math.min(.7,wb.slow));e.slowT=1.5}
+  if(wb.burn>0){e.burn=Math.max(e.burn||0,wb.burn);e.burnT=3}
+  if(wb.stun>0&&!tick)e.stunT=Math.max(e.stunT||0,wb.stun*(e.boss?.3:1));
+  if(wb.vamp>0)g.hp=Math.min(s.maxHp,g.hp+wb.vamp*(tick?Math.min(1,amt/5):1));
+  if(wb.zing>0&&Math.random()<wb.zing*(tick?.05:1)){let o=null,bd=130;for(const q of g.enemies){if(q===e||q.hp<=0)continue;const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<bd){bd=d;o=q}}
+   if(o){o.hp-=amt*.5;o.flash=.12;g.fx.push({x:o.x,y:o.y,t:.15,bolt:1,fx:e.x,fy:e.y})}}
+  e.lastWb=wb}
  e.hp-=amt;e.flash=.12;if(crit)g.fx.push({x:e.x,y:e.y-10,t:.4,txt:'!',crit:1});
  return amt;
 }
@@ -389,6 +430,8 @@ function kill(e){
  sfx('kill',520,.06,'triangle',.03,50);
  {const hue=355-Math.min(Math.log10(e.v)/3,1)*95;   // the number bursts into crayon crumbs
   for(let i=0;i<(e.boss?20:6);i++){const a=Math.random()*6.283,sp=70+Math.random()*110;part(e.x,e.y,Math.cos(a)*sp,Math.sin(a)*sp,.45,`hsl(${hue},70%,38%)`,2+Math.random()*3)}}
+ if(!e.crash&&e.lastWb&&e.lastWb.nuke>0&&!e.nuked&&Math.random()<e.lastWb.nuke){   // Nuke: this kill explodes
+  g.fx.push({ring:1,x:e.x,y:e.y,t:.3,max:.3,r:60,col:'#ffa040'});for(const o of g.enemies)if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<60){o.nuked=1;o.hp-=Math.max(8,e.max*.5)}}
  if(e.ab&&!e.crash){
   if(e.ab.includes(4))for(let i=0;i<2;i++)g.enemies.push(child(e.x,e.y,Math.min(60,Math.max(1,Math.floor(e.v/10)))));
   if(e.ab.includes(25)){g.fx.push({ring:1,x:e.x,y:e.y,t:.35,max:.35,r:110,col:'#f55'});if(nearLetterDist(e.x,e.y)<110)hitPlayer(25)}
@@ -402,7 +445,7 @@ function kill(e){
 }
 function hitPlayer(dmg){
  if(g.inv>0)return;g.inv=.6;   // after any hit you are safe for a moment: no more chain-hits
- if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(3,15/s.shield);g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
+ if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(3,15*Math.pow(.92,s.shield-1));g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
  dmg*=1-s.armor;g.hp-=dmg;g.hurt=.25;sfx('hurt',110,.15,'sawtooth',.06,80);g.fx.push({x:g.x,y:g.y-30,t:.4,txt:'-'+Math.round(dmg),bad:1});
 }
 function has(ch){return g.sel.some(i=>g.pool[i].ch===ch)}
@@ -452,7 +495,7 @@ function draw(){
  for(const q of g.gems){if(q.heart){ctx.fillStyle='#ff5a7a';ctx.font='bold 18px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.fillText('\u2665',sx(q.x),sy(q.y));continue}
   ctx.fillStyle='#1aa7b5';const r=3.5;ctx.fillRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2);ctx.strokeStyle='#2a2a2a';ctx.strokeRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2)}
  if(g.t<5){ctx.fillStyle='#222';ctx.globalAlpha=Math.min(1,(5-g.t));ctx.font='16px "Patrick Hand",Georgia';ctx.textAlign='center';
-  ctx.fillText('Move with WASD, arrows, or drag. Every consonant is a weapon. Vowels keep you alive. How long can it last?',W/2,H/2+90);ctx.globalAlpha=1}
+  ctx.fillText('Move with WASD, arrows, or drag. Each word is a weapon: its first letter picks it, the rest boost it. How long can it last?',W/2,H/2+90);ctx.globalAlpha=1}
  for(const p of g.pickups){const px=sx(p.x),py=sy(p.y)+Math.sin(p.t*3)*4;
   if(px<-40||px>W+40||py<-40||py>H+40)continue;
   ring(px,py,26+Math.sin(p.t*4)*3,'#e0a000',2,.5);tileBox(px-17,py-17,34,34,1,'#e0a000');
@@ -502,6 +545,7 @@ function draw(){
  ctx.font='bold 16px "Patrick Hand",Georgia';
  for(const f of g.fx){
   if(f.beam){ctx.globalAlpha=Math.max(0,f.t/f.max);ctx.lineCap='round';ctx.strokeStyle='#3a1020';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ff4a6a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;continue}
+   if(f.arc){const k=1-f.t/f.max;ctx.save();ctx.globalAlpha=1-k;ctx.lineCap='round';ctx.strokeStyle='#3a1a10';ctx.lineWidth=14;ctx.beginPath();ctx.arc(sx(f.x),sy(f.y),f.r*(.7+.3*k),f.a-1.05,f.a+1.05);ctx.stroke();ctx.strokeStyle='#ff6a4a';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle='#ffe0d0';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();continue}
    if(f.bolt){const mx=(f.fx+f.x)/2+(Math.random()-.5)*30,my=(f.fy+f.y)/2+(Math.random()-.5)*30;ctx.lineCap='round';ctx.lineJoin='round';for(const q of [['#3a2a10',8],['#ffb000',4.5],['#ffffff',1.6]]){ctx.strokeStyle=q[0];ctx.lineWidth=q[1];ctx.beginPath();ctx.moveTo(sx(f.fx),sy(f.fy));ctx.lineTo(sx(mx),sy(my));ctx.lineTo(sx(f.x),sy(f.y));ctx.stroke()}ctx.lineWidth=1;continue}
   if(f.ring){const k=1-f.t/f.max;ring(sx(f.x),sy(f.y),f.r*k,f.col,4,1-k);continue}
   if(f.whip){const k=1-f.t/f.max;ctx.globalAlpha=(1-k)*.7;ctx.fillStyle='#555';ctx.beginPath();
@@ -563,7 +607,7 @@ function boardConnected(b){const ks=Object.keys(b);if(ks.length<2)return true;co
  return n===ks.length}
 // the whole board gets a bonus for more words and, even more, for extra connections (loops)
 function boardMult(R){const nw=R.words.length;return 1+.08*Math.max(0,nw-1)+.15*Math.max(0,R.inter-(nw-1))}
-const LEN_K=20;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
+const LEN_K=10;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
 function lenBonus(n){return (1+n*n/LEN_K)/(1+9/LEN_K)}
 function wordVal(w){return Math.max(1,w.conn)*lenBonus(w.w.length)}   // a word counts x(its connections) x(length bonus)
 function boardFactors(b,mode){
@@ -584,14 +628,30 @@ function recompute(first){
  const oldMax=s.maxHp;s={...BASE};
  const b=g.board||{},F=boardFactors(b,SCORE_MODE),bb=bBounds(b),ccx=(bb.x0+bb.x1)/2,ccy=(bb.y0+bb.y1)/2;
  g.sel=Object.keys(b).map(k=>b[k]);g.words=F.R.words.map(w=>w.w);g.bm=F.bm;g.nConn=F.R.inter;g.nWords=F.R.words.length;
- g.lets=[];let maxR=0,maxDy=0;
- for(const k in b){const p=bxy(k),t=g.pool[b[k]],f=F.f[k],dx=(p[0]-ccx)*CELL,dy=(p[1]-ccy)*CELL;
-  g.lets.push({k,i:b[k],ch:t.ch,f,pw:letterPow(t.ch),dx,dy,inter:(F.R.cw[k]||[]).length>1,t1:Math.random()*1.5,t2:Math.random()*2,ph:g.lets.length*1.7});
-  LETTERS[t.ch].f(s,VOWELS.includes(t.ch)?1+.3*(f-1):f);maxR=Math.max(maxR,Math.hypot(dx,dy));maxDy=Math.max(maxDy,Math.abs(dy))}
+ g.lets=[];let maxR=0,maxDy=0;const pos={};
+ for(const k in b){const p=bxy(k),t=g.pool[b[k]],f=F.f[k],dx=(p[0]-ccx)*CELL,dy=(p[1]-ccy)*CELL;pos[k]={dx,dy};
+  g.lets.push({k,i:b[k],ch:t.ch,f,dx,dy,inter:(F.R.cw[k]||[]).length>1});
+  maxR=Math.max(maxR,Math.hypot(dx,dy));maxDy=Math.max(maxDy,Math.abs(dy))}
  g.boardR=maxR+CELL*.6;g.boardHalfH=maxDy+CELL*.5;
+ // every word is a weapon: its first letter picks the weapon, the other letters boost it (a letter in 2 words boosts both)
+ const old=g.weps||[],gl={};g.weps=[];
+ F.R.words.forEach((w,wi)=>{const k0=bk(w.cells[0].x,w.cells[0].y),ch=g.pool[w.cells[0].i].ch,spec=WPN[ch]||{},bo={};
+  for(const q in BOOST)bo[BOOST[q].k]=0;
+  w.cells.slice(1).forEach(c=>{const kk=bk(c.x,c.y),lc=g.pool[c.i].ch,B=BOOST[lc],u=F.f[kk];
+   if(B.g){gl[B.k]=(gl[B.k]||0)+B.v*u;return}
+   if(B.proj&&!spec.proj){bo.dmg+=.08*u;return}        // a boost this weapon cannot use turns into damage
+   bo[B.k]+=B.v*u});
+  for(const q in BOOST){const B=BOOST[q];if(B.cap&&!B.g)bo[B.k]=Math.min(B.cap,bo[B.k])}
+  if('FNUY'.includes(ch)&&bo.multi){bo.dmg+=bo.multi*.3;bo.multi=0}   // flames and rings cannot fire extra copies: more damage instead
+  let mx=0,my=0;w.cells.forEach(c=>{const p=pos[bk(c.x,c.y)];mx+=p.dx;my+=p.dy});mx/=w.cells.length;my/=w.cells.length;   // fires from the middle of the word
+  const prev=old.find(o=>o.word===w.w&&o.ch===ch);
+  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*(1+bo.dmg),dx:mx,dy:my,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
+ // boosts that help the player, from every word
+ s.magnet*=1+(gl.magnet||0);s.maxHp+=gl.maxHp||0;s.xpMul+=gl.xp||0;s.regen+=gl.regen||0;
+ s.speed*=Math.min(1.8,1+(gl.speed||0));s.thorns=gl.thorns||0;s.shield=gl.shield||0;
  g.vert=[];g.vertObj=new Set();g.pal=false;
  g.perfect=g.sel.length===g.pool.length&&g.pool.length>=2;
- s.dmg*=1+.2*(g.level-1);s.rate*=1+.07*(g.level-1);
+ s.dmg*=1+.1*(g.level-1);s.rate*=1+.07*(g.level-1);
  if(g.perfect)s.dmg*=1.25;
  if(!first)g.hp=Math.max(1,Math.min(s.maxHp,g.hp+Math.max(0,s.maxHp-oldMax)));
  g.shieldUp=true}
@@ -619,7 +679,7 @@ function update(dt){
  const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
  g.x+=dx*s.speed*dt;g.y+=dy*s.speed*dt;
  {const mx=g.x-(g.px??g.x),my=g.y-(g.py??g.y),mm=Math.hypot(mx,my);if(mm>.3){g.faceX=mx/mm;g.faceY=my/mm}g.px=g.x;g.py=g.y;if(g.faceX===undefined){g.faceX=1;g.faceY=0}}   // the way you are facing
- if(has('I')){g.trailT-=dt;if(g.trailT<=0&&(dx||dy)){g.trailT=.04;g.trail.push({x:g.x,y:g.y,t:.4})}}
+ if(has('S')){g.trailT-=dt;if(g.trailT<=0&&(dx||dy)){g.trailT=.04;g.trail.push({x:g.x,y:g.y,t:.4})}}
  for(const q of g.trail)q.t-=dt;g.trail=g.trail.filter(q=>q.t>0);
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
@@ -627,13 +687,14 @@ function update(dt){
  if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/105);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
   // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
   for(const b of g.bullets){
-   if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const na=cur+Math.max(-4*dt,Math.min(4*dt,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
+   if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const tr=Math.min(6,4*b.home)*dt,na=cur+Math.max(-tr,Math.min(tr,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
    if(b.turn&&!b.turned&&b.life<b.turn){b.vx=-b.vx;b.vy=-b.vy;b.turned=1;b.hit=new Set()}
    if(b.rehit){b.rt-=dt;if(b.rt<=0){b.hit=new Set();b.rt=b.rehit}}
    b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
    for(const e of g.enemies){if(e.hp>0&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<er(e)+b.r){
     if(b.boom){bulletBoom(b);break}
-    const l=Math.hypot(b.vx,b.vy)||1,a=hurtEnemy(e,b.dmg*b.mul);b.hit.add(e);sfx('hit',200+Math.random()*80,.04,'square',.02,60);
+    const l=Math.hypot(b.vx,b.vy)||1,a=hurtEnemy(e,b.dmg*b.mul,b.wb);b.hit.add(e);
+    if(b.slowHit){e.slowA=Math.max(e.slowA||0,Math.min(.7,b.slowHit+(b.wb?b.wb.slow:0)));e.slowT=1.5}sfx('hit',200+Math.random()*80,.04,'square',.02,60);
     if(!(e.ab&&e.ab.includes(8))){const kb=b.kb==null?4:b.kb;e.x+=b.vx/l*kb;e.y+=b.vy/l*kb}
     for(let i=0;i<4;i++){const an=Math.atan2(b.vy,b.vx)+(Math.random()-.5)*2.2,v=80+Math.random()*100;part(b.x,b.y,Math.cos(an)*v,Math.sin(an)*v,.22,b.col,2.5)}
     g.fx.push({x:e.x,y:e.y-8,t:.3,txt:a>=10?Math.round(a):a.toFixed(1),dmg:1});
@@ -647,29 +708,40 @@ function update(dt){
   // letter powers: every weapon comes out of ITS letter
   const cm=s.rate/2;   // weapons get a bit faster as you level up
   g.orbA+=dt*3;
-  for(const l of g.lets){const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch];
-   if(w){l.t1-=dt*cm;if(l.t1<=0){let tg=nearestTo(lx,ly,(w.rng||1)*s.range);if(tg&&w.face)tg=faceTarget(lx,ly,(w.rng||1)*s.range);if(tg){w.fn(l,lx,ly,tg);l.t1=w.cd}else l.t1=.15}}
-   else if(l.ch==='F'){const len=150+20*l.f,tg=nearestTo(lx,ly,len*1.3);
+  for(const l of g.weps){const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch],B=l.b,rm=1+B.range,spd=dt*cm/(1-B.cd);CUR=B;
+   if(w){l.t1-=spd;if(l.t1<=0){const R=(w.rng||1)*s.range*rm;let tg=nearestTo(lx,ly,R);if(tg&&w.face)tg=faceTarget(lx,ly,R);
+     if(tg){const n0={bu:g.bullets.length,zo:g.zones.length,mi:g.mines.length,bo:g.bombs.length,wa:g.waves.length};
+      w.fn(l,lx,ly,tg);for(let m=Math.floor(B.multi+Math.random());m>0;m--)w.fn(l,lx,ly,{x:tg.x+(Math.random()-.5)*70,y:tg.y+(Math.random()-.5)*70});   // Multi: extra copies
+      applyBoosts(B,n0);l.t1=w.cd}else l.t1=.15}}
+   else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.5*(1+B.wide);
     if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);
-     for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*.8,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
-     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<.5)e.hp-=5*l.f*s.dmg*l.pw*dt}}}}
-   else if(l.ch==='N'){for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<CELL*2.2)e.hp-=4*l.f*s.dmg*l.pw*dt}
+     for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
+     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)hurtEnemy(e,5*l.f*s.dmg*l.pw*dt,B,1)}}}}
+   else if(l.ch==='N'){const R=CELL*2.2*rm*(1+B.wide);l.nr=R;for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<R)hurtEnemy(e,4*l.f*s.dmg*l.pw*dt,B,1)}
+   else if(l.ch==='O'){const n=1+Math.floor(B.multi),R=CELL*1.6*rm;l.orbs=[];   // Orbit: orbs circle the word
+    for(let i=0;i<n;i++){const a=g.orbA*(1.2/(1+B.cd*0))+l.ph+i*6.283/n,ox=lx+Math.cos(a)*R,oy=ly+Math.sin(a)*R;l.orbs.push({x:ox,y:oy});
+     for(const e of g.enemies)if(e.hp>0&&(e.oh||0)<=0&&Math.hypot(e.x-ox,e.y-oy)<er(e)+11*(1+B.wide)){hurtEnemy(e,wd(2,l),B);e.oh=.4}}}
+   else if(l.ch==='U'){l.ua+=dt*.9;const R=150*rm,ux=lx+Math.cos(l.ua)*R,uy=ly+Math.sin(l.ua*1.3)*R*.7;l.ux=ux;l.uy=uy;   // UFO: flies around, zaps below
+    l.t1-=spd;if(l.t1<=0){const e=nearestTo(ux,uy,70*(1+B.wide));if(e){hurtEnemy(e,wd(1.6,l),B);g.fx.push({x:e.x,y:e.y,t:.15,bolt:1,fx:ux,fy:uy});l.t1=.5}else l.t1=.1}}
    else if(l.ch==='Y'){
-    if(!l.yo){l.t1-=dt*cm;if(l.t1<=0){const tg=nearestTo(lx,ly,s.range*.8);if(tg){l.yn=(l.yn||0)+1;l.yo={a:-Math.PI/2+l.yn*Math.PI/2,d:220,t:0,T:.8}}else l.t1=.15}}
+    if(!l.yo){l.t1-=spd;if(l.t1<=0){const tg=nearestTo(lx,ly,s.range*.8*rm);if(tg){l.yn=(l.yn||0)+1;l.yo={a:-Math.PI/2+l.yn*Math.PI/2,d:220*rm,t:0,T:.8}}else l.t1=.15}}
     else{const o=l.yo;o.t+=dt;const k=Math.min(1,o.t/o.T),f=Math.sin(k*Math.PI);o.px=lx+Math.cos(o.a)*o.d*f;o.py=ly+Math.sin(o.a)*o.d*f;
-     for(const e of g.enemies)if(e.hp>0&&e.oh<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14){hurtEnemy(e,wd(2,l));e.oh=.25}
+     for(const e of g.enemies)if(e.hp>0&&(e.oh||0)<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14*(1+B.wide)){hurtEnemy(e,wd(2,l),B);e.oh=.25}
      if(k>=1){l.yo=null;l.t1=1}}}}
+  CUR=null;
+  for(const q of g.echoes){q.t-=dt;if(q.t<=0&&q.n>0){blast(q.x,q.y,q.r,q.dmg,'#ffd34a',q.wb);q.n--;q.t=.35}}   // Echo pulses
+  g.echoes=g.echoes.filter(q=>q.n>0);
   for(const z of g.zones){z.t-=dt;if(z.grow)z.r+=z.grow*dt;
    for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-z.x,e.y-z.y);
-    if(d<z.r){if(z.dps)e.hp-=z.dps*dt;if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
+    if(d<z.r){if(z.dps)hurtEnemy(e,z.dps*dt,z.wb,1);if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
   g.zones=g.zones.filter(z=>z.t>0);
   for(const m of g.mines){m.t-=dt;m.arm-=dt;
    if(m.arm<=0&&!m.done){for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-m.x,e.y-m.y)<34+er(e)*.5){m.done=1;break}
-    if(m.done)blast(m.x,m.y,m.R||92,m.dmg,'#f0c020')}}
+    if(m.done)blast(m.x,m.y,m.R||92,m.dmg,'#f0c020',m.wb?Object.assign({},m.wb,{wide:0}):null)}}   // R already includes Wide
   g.mines=g.mines.filter(m=>m.t>0&&!m.done);
  for(const w of g.waves){w.r+=260*dt;
   for(const e of g.enemies){if(e.hp<=0||w.hit.has(e))continue;const d=Math.hypot(e.x-w.x,e.y-w.y);
-   if(Math.abs(d-w.r)<18){w.hit.add(e);hurtEnemy(e,3*w.f*s.dmg);if(!(e.ab&&e.ab.includes(8))&&d>0){e.x+=(e.x-w.x)/d*45;e.y+=(e.y-w.y)/d*45}}}}
+   if(Math.abs(d-w.r)<18){w.hit.add(e);hurtEnemy(e,3*w.f*s.dmg,w.wb);if(!(e.ab&&e.ab.includes(8))&&d>0){e.x+=(e.x-w.x)/d*45;e.y+=(e.y-w.y)/d*45}}}}
  g.waves=g.waves.filter(w=>w.r<w.R);
  for(const b of g.bombs){b.t-=dt;const k=Math.max(0,b.t/.5);
   if(!b.fly){b.fly=true;b.sx=b.x;b.sy=b.y}
@@ -677,13 +749,15 @@ function update(dt){
   if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty},b.zone));for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
    else if(b.t<=0){b.done=true;g.fx.push({ring:1,x:b.tx,y:b.ty,t:.35,max:.35,r:62,col:'#ff9a3c'});
    for(let i=0;i<14;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.4,'#ffb040',3)}
-   for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<62)hurtEnemy(e,5*(b.f||1)*s.dmg)}}
+   const br=62*(1+(b.wb?b.wb.wide:0));for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<br)hurtEnemy(e,5*(b.f||1)*s.dmg,b.wb)}}
  g.bombs=g.bombs.filter(b=>!b.done);
  // numbers chase the middle of your crossword, but they hurt you when they touch ANY letter
  for(const e of g.enemies){e.oh-=dt;e.flash=Math.max(0,(e.flash||0)-dt);
-  const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.sp*(1-s.slow)*abm;e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;
+  if(e.slowT>0)e.slowT-=dt;if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt}if(e.stunT>0)e.stunT-=dt;   // Cold, Fever and Yell
+  const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.stunT>0?0:e.sp*(1-s.slow)*(1-(e.slowT>0?e.slowA:0))*abm;e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;
   if(e.hp<=0)continue;
   const dl=nearLetterDist(e.x,e.y);
+  if(s.thorns&&dl<CELL*1.2+er(e)*.5)e.hp-=s.thorns*dt;   // Thorns: numbers right next to you get hurt
   if(e.boss){e.cd-=dt;
    if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(12);e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
   else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v));e.hp=0;e.crash=1}}
@@ -726,6 +800,7 @@ function drawBullet(b,sx,sy){
   ctx.beginPath();ctx.arc(-r*.3,-r*.3,r*.35,0,6.283);ctx.fillStyle='#ffffffaa';ctx.fill()}
  else if(K==='plasma'){const pr=r*(1+.12*Math.sin(g.t*14));ctx.shadowColor=b.col;ctx.shadowBlur=16;ctx.beginPath();ctx.arc(0,0,pr,0,6.283);ctx.fillStyle='rgba(127,208,255,.55)';ctx.fill();ctx.shadowBlur=0;
   ctx.strokeStyle=D;ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(0,0,pr*.55,0,6.283);ctx.fillStyle='#e8faff';ctx.fill();ctx.strokeStyle=b.col;ctx.lineWidth=1.5;ctx.stroke()}
+ else if(K==='icicle'){ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-9,-4);ctx.lineTo(-6,0);ctx.lineTo(-9,4);ctx.closePath();ctx.fillStyle='#c8f4ff';ctx.strokeStyle='#1a4a6a';ctx.lineWidth=1.8;ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(10,-.5);ctx.lineTo(-5,-1.5);ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.stroke()}
  else if(K==='quill'){ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-6,-3);ctx.lineTo(-6,3);ctx.closePath();ctx.fillStyle=b.col;ctx.strokeStyle=D;ctx.lineWidth=1.6;ctx.fill();ctx.stroke()}
  else if(K==='ball'){ctx.strokeStyle=b.col+'66';ctx.lineWidth=r*1.4;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-r*4,0);ctx.stroke();
   ctx.beginPath();ctx.arc(0,0,r+1,0,6.283);ctx.fillStyle=b.col;ctx.fill();ctx.strokeStyle=D;ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(-1.5,-1.5,r*.35,0,6.283);ctx.fillStyle='#ffffffaa';ctx.fill()}
@@ -744,9 +819,13 @@ function drawCrossword(cx,cy){
   tileLetter(l.ch,x,y-1,sz*.66)}
  if(s.shield&&g.shieldUp){ctx.fillStyle='#60c0ff22';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+10,0,6.283);ctx.fill();ring(cx,cy,Math.min(g.boardR,110)+10,'#60c0ff',2)}}
 function drawEmitters(cx,cy){
- for(const l of g.lets){const x=cx+l.dx,y=cy+l.dy;
+ for(const l of g.weps){const x=cx+l.dx,y=cy+l.dy;
+  if(l.ch==='O'&&l.orbs)for(const o of l.orbs){const ox=cx+(o.x-g.x),oy=cy+(o.y-g.y);ctx.beginPath();ctx.arc(ox,oy,10,0,6.283);ctx.fillStyle='#c090ff';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(ox-3,oy-3,3.5,0,6.283);ctx.fillStyle='#f0e0ff';ctx.fill();ctx.lineWidth=1}
+  if(l.ch==='U'&&l.ux!==undefined){const ux=cx+(l.ux-g.x),uy=cy+(l.uy-g.y);ctx.save();ctx.translate(ux,uy);ctx.fillStyle='rgba(120,220,255,.18)';ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(8,6);ctx.lineTo(20,40);ctx.lineTo(-20,40);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.ellipse(0,0,18,7,0,0,6.283);ctx.fillStyle='#9aa6b8';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.ellipse(0,-4,8,6,0,Math.PI,0);ctx.fillStyle='#7fe0ff';ctx.fill();ctx.stroke();
+   for(let i=-1;i<=1;i++){ctx.beginPath();ctx.arc(i*9,2,2,0,6.283);ctx.fillStyle=Math.sin(g.t*10+i)>0?'#ffd34a':'#ff6a4a';ctx.fill()}ctx.restore();ctx.lineWidth=1}
   if(l.ch==='Y'&&l.yo&&l.yo.px!==undefined){const px=cx+(l.yo.px-g.x),py=cy+(l.yo.py-g.y);ctx.strokeStyle='#3a2a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px,py);ctx.stroke();ctx.save();ctx.translate(px,py);ctx.rotate(g.t*18);ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fillStyle='#a0ff60';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(0,0,5,0,6.283);ctx.fillStyle='#e8ffd0';ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke();ctx.restore()}
-  else if(l.ch==='N'){ctx.fillStyle='#ff8a2a1a';ctx.beginPath();ctx.arc(x,y,CELL*2.2,0,6.283);ctx.fill();ring(x,y,CELL*2.2+Math.sin(g.t*6)*3,'#ffa040',1.5,.6)}}
+  else if(l.ch==='N'){const R=l.nr||CELL*2.2;ctx.fillStyle='#ff8a2a1a';ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();ring(x,y,R+Math.sin(g.t*6)*3,'#ffa040',1.5,.6)}}
  for(const w of g.waves)ring(cx+(w.x-g.x),cy+(w.y-g.y),w.r,'#5a5a66',4,Math.max(.1,1-w.r/w.R))}
 // a tiny picture of the crossword (top-left of the screen)
 function miniSize(b,cs){const bb=bBounds(b);return {w:(bb.x1-bb.x0+1)*cs,h:(bb.y1-bb.y0+1)*cs,bb}}
@@ -963,13 +1042,13 @@ function drawSpell(){
  // hover: where this letter's multiplier comes from
  if(bmouse&&!dragging){const hc=bPx(bmouse.x,bmouse.y),hk=bk(hc.x,hc.y);
   if(P[hk]!==undefined&&bmouse.x<bAreaW()){const ch=g.pool[P[hk]].ch,R=F.R,ws=R.cw[hk]||[],L=[];
-   L.push(['Letter '+ch+(VOWELS.includes(ch)?' (survival)':' ('+PTS[ch]+' pt weapon, power x'+letterPow(ch).toFixed(2)+')'),1]);
+   L.push(['Letter '+ch+': '+LETTERS[ch].name,1]);L.push((ws.some(wi=>{const c0=R.words[wi].cells[0];return bk(c0.x,c0.y)===hk}))?['Starts a word: '+LETTERS[ch].w+' ('+PTS[ch]+' pt, power x'+letterPow(ch).toFixed(2)+')',0]:['Boost: '+LETTERS[ch].bd,0]);
    let tot=0;ws.forEach(wi=>{const w=R.words[wi],v=wordVal(w);tot+=v;
     L.push([w.w+': '+Math.max(1,w.conn)+' link'+(w.conn===1?'':'s')+(w.w.length!==3?' x'+lenBonus(w.w.length).toFixed(2)+(w.w.length>3?' long':' short'):'')+' = x'+v.toFixed(2),0])});
    if(ws.length>1)L.push(['In 2 words: x'+tot.toFixed(2),0]);
    const nw=R.words.length,loops=Math.max(0,R.inter-(nw-1));
    L.push(['Board x'+F.bm.toFixed(2)+'  ('+nw+' words +8% each after the 1st'+(loops?', '+loops+' loop'+(loops>1?'s':'')+' +15% each':'')+')',0]);
-   L.push(['Total x'+F.f[hk].toFixed(2)+(VOWELS.includes(ch)?'  (vowels get 30% of the bonus)':''),1]);
+   L.push(['Total x'+F.f[hk].toFixed(2)+'',1]);
    ctx.save();ctx.font=fnt(14);let tw=0;L.forEach(x=>{ctx.font=fnt(14,!!x[1]);tw=Math.max(tw,ctx.measureText(x[0]).width)});
    const bw=tw+20,bh=L.length*19+12;let tx=bmouse.x+16,ty=bmouse.y+16;if(tx+bw>W-4)tx=bmouse.x-16-bw;if(ty+bh>H-4)ty=bmouse.y-16-bh;
    ctx.fillStyle='rgba(43,33,24,.94)';rr(tx,ty,bw,bh,8);ctx.fill();ctx.strokeStyle=GOLD;ctx.lineWidth=1.5;ctx.stroke();
@@ -1180,9 +1259,9 @@ function drawStats(){
 let howPage=0,howBack='start';
 const HOWTO=[
  {t:'You are a crossword!',l:['Your hero is a crossword in the middle of the screen. It shoots by itself.','Move with WASD or the arrow keys. On a phone, drag your finger.','If a number touches ANY of your letters, you lose health. Small, tight crosswords are hard to hit!','Kill numbers to drop gems. Collect gems to level up.'],demo:['GO']},
- {t:'Letters are weapons',l:['Every level-up, pick 1 of 3 letters. It goes in your rack.','Every letter has its own power, and it comes out of THAT letter:','flames from an F, bombs from a B, lightning from a Z, an orbiting ball from an O, a shockwave from a W.'],demo:['FBZOW']},
+ {t:'Words are weapons',l:['Every level-up, pick 1 of 3 letters.','Each word fires from its middle. Its FIRST letter picks the weapon: FIRE breathes flames.','The other letters boost it: I fires faster, R reaches farther. A letter in two words boosts both.'],demo:['FIRE']},
  {t:'Build a crossword',l:['New letters wait on the grid below your crossword. Drag them next to your words.','Right-drag across letters to pick a group, then drag the group to move it.','Press Ready. Only real words that connect (green) go into the game. The rest wait for your next level-up.'],grid:['.P.','BOW','.O.','.L.'],hl:[]},
- {t:'Connections are power',l:['A letter that is in two words counts double. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Press Hint (?) to add the best word to your crossword for you.'],grid:['.P.','BOW','.O.','.L.'],hl:[[1,1]]},
+ {t:'Connections are power',l:['A letter in two words gets a bigger x number. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Press Hint (?) to add the best word to your crossword for you.'],grid:['.P.','BOW','.O.','.L.'],hl:[[1,1]]},
  {t:'Big numbers and bosses',l:['Multiples of 10 get special powers (2 is fast, 7 dashes, 9 poisons...).','Bosses are HUGE numbers, like 1260. They get faster the longer they live.','Gold arrows at the edge point to hints (?), rerolls and free letters.'],demo:['BOSS']},
  {t:'Daily challenge',l:['Everybody gets the same starting word each day.','Play it, then press Share to send your score to friends.','Your bests are saved in this browser. Beat them!'],demo:['DAY']}];
 function openHowto(back){howPage=0;howBack=back||'start';state='howto'}

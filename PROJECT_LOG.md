@@ -44,3 +44,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Long-word bonus: (1 + letters^2/20) / 1.45, so 3 letters = x1, 5 = x1.55, 7 = x2.4, 2 letters = x0.83 (LEN_K in index.html).
 - Hints skip words fast with letter bit masks. tools\bottest.ps1 runs styles side by side (-parallel 5): 5 styles x 8 runs in about 17 min.
 - Result (8 runs): sloppy ~2:15, long 4:43, lazy 11:32, tidy 16:37, dense 22:47. Strategy order is right; all are easier than the targets.
+
+## 2026-12-18 Words are weapons
+- Each word is a weapon: its first letter picks the weapon (LETTERS[ch].w), it fires from the middle of the word. Other letters give boosts (BOOST table); a letter in 2 words boosts both. Boosts that only fit flying shots give +8% damage on other weapons. New vowel weapons: Arc, Echo, Ice, Orbit, UFO.
+- A letter's x number scales its weapon damage and its boost. Capped boosts (cooldown, slow, crit, nuke, zing) use small amounts so caps come late.
+- Long-word bonus back to (1 + letters^2/10)/1.9. Base damage 9, +10% per level. First boss has less health. CAL re-tuned (lab correlation 0.79).
+- Bots (6 runs, 20 min cap): sloppy 2:51, long 3:46, lazy 5:06, tidy 20:00 (half capped). dense was too slow to finish. Problem: runs that survive about 4 min snowball and never die.

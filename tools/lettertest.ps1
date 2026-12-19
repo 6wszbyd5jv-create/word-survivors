@@ -7,7 +7,7 @@
 # and the same seeds and the same simple dodging are used for every letter.
 # It reports how much number health each letter destroyed (killHP) and how many kills it got,
 # next to the letter's Scrabble points, so we can see if rare letters really are stronger.
-param([int]$secs=120,[int]$level=1,[string]$letters='BCDFGHJKLMNPQRSTVWXYZ',[int]$seeds=3)
+param([int]$secs=120,[int]$level=1,[string]$letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ',[int]$seeds=3)
 $root=Split-Path $PSScriptRoot -Parent
 $h=[IO.File]::ReadAllText("$root\index.html")
 $head='<script>window.__errs=[];window.addEventListener("error",function(e){__errs.push(e.message+" @"+e.lineno)});</script><script src="words.js">'

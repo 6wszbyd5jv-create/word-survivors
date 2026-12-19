@@ -68,7 +68,7 @@ function startWords(){var rack={};g.pool.forEach(function(t){rack[t.ch]=(rack[t.
 // dense bots want crossings; long bots want long words (length squared). Both want every letter placed.
 function goal(b){var P=playableOf(b),R=boardRuns(P),n=Object.keys(P).length;
  if(ST.goal==="dense")return R.inter*20+n*6;
- return R.words.reduce(function(a,w){return a+w.w.length*w.w.length},0)+n*6}
+ return R.words.reduce(function(a,w){return a+w.w.length*w.w.length},0)+n*40}   // long words, but still place every letter
 function looseOf(P){return g.pool.length-Object.keys(P).length}
 function botPick(){var best=0,bv=-1e9,vr=g.pool.filter(function(p){return VOWELS.indexOf(p.ch)>=0}).length/Math.max(1,g.pool.length);
  choices.forEach(function(c,i){var L=c.letter,vow=VOWELS.indexOf(L)>=0,freq=BAG.split(L).length-1,v;
