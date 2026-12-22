@@ -58,7 +58,7 @@ const BOOST={
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:12,G:0.183,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.114,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:2.2,G:0.183,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.114,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -511,7 +511,7 @@ function draw(){
   for(const b of g.bullets)drawBullet(b,sx,sy);
  ctx.lineWidth=1;
  for(const b of g.bombs){const bx=sx(b.x),by=sy(b.y);ctx.beginPath();ctx.arc(bx,by,9,0,6.283);ctx.fillStyle=b.zone?'#2a8a2a':'#3a3a44';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(bx-3,by-3,3,0,6.283);ctx.fillStyle='#ffffff55';ctx.fill();ctx.beginPath();ctx.arc(bx+6,by-9,Math.random()*2+2,0,6.283);ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd34a';ctx.fill();ctx.lineWidth=1}
- for(const p of g.parts){ctx.globalAlpha=Math.max(0,p.t/p.max);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill();if(p.r>=3){ctx.strokeStyle='rgba(50,20,0,.45)';ctx.lineWidth=1;ctx.stroke()}}ctx.globalAlpha=1;
+ for(const p of g.parts){const k=Math.max(0,p.t/p.max);ctx.globalAlpha=p.hold?Math.min(1,k*4):k;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(sx(p.x),sy(p.y),p.r,0,6.283);ctx.fill();if(p.r>=3){ctx.strokeStyle='rgba(50,20,0,.45)';ctx.lineWidth=1;ctx.stroke()}}ctx.globalAlpha=1;
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
  
@@ -715,8 +715,8 @@ function update(dt){
       applyBoosts(B,n0);l.t1=w.cd}else l.t1=.15}}
    else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.5*(1+B.wide);
     if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);
-     for(let i=0;i<5;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len*.8/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4)}
-     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)<len*.7){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)hurtEnemy(e,5*l.f*s.dmg*l.pw*dt,B,1)}}}}
+     for(let i=0;i<6;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4);g.parts[g.parts.length-1].hold=1}   // flame bits fly the full range
+     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)*.5<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)hurtEnemy(e,5*l.f*s.dmg*l.pw*dt,B,1)}}}}
    else if(l.ch==='N'){const R=CELL*2.2*rm*(1+B.wide);l.nr=R;for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<R)hurtEnemy(e,4*l.f*s.dmg*l.pw*dt,B,1)}
    else if(l.ch==='O'){const n=1+Math.floor(B.multi),R=CELL*1.6*rm;l.orbs=[];   // Orbit: orbs circle the word
     for(let i=0;i<n;i++){const a=g.orbA*(1.2/(1+B.cd*0))+l.ph+i*6.283/n,ox=lx+Math.cos(a)*R,oy=ly+Math.sin(a)*R;l.orbs.push({x:ox,y:oy});
