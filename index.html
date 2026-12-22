@@ -22,7 +22,7 @@ const LETTERS={
  B:{c:'#ff9a3c',w:'Bomb',wd:'lobs a bomb that blasts an area',b:'Bounce',bd:'+0.25 bounces per shot'},
  C:{c:'#ff4fb0',w:'Comet',wd:'a slow fireball that bursts into sparks',b:'Cold',bd:'hits slow numbers +1.5%'},
  D:{c:'#5a8cff',w:'Disc',wd:'a spinning disc that flies out and comes back',b:'Damage',bd:'+8% damage'},
- E:{c:'#ffd34a',w:'Echo',wd:'a ring that pulses 3 times on a number',b:'Endurance',bd:'+10 max health'},
+ E:{c:'#ffd34a',w:'Echo',wd:'a ring that pulses 3 times on a number',b:'Endurance',bd:'+5 max health'},
  F:{c:'#ff7a1a',w:'Flame',wd:'breathes fire the way you move',b:'Fever',bd:'hits burn for +3 damage a second'},
  G:{c:'#f4d03f',w:'Gas',wd:'leaves a poison cloud that grows',b:'Greed',bd:'+5% xp from gems'},
  H:{c:'#e0b020',w:'Hazard',wd:'drops big mines behind you',b:'Homing',bd:'shots curve toward numbers +10%'},
@@ -32,14 +32,14 @@ const LETTERS={
  L:{c:'#d02050',w:'Laser',wd:'a long beam the way you move',b:'Lethal',bd:'+6% damage to big numbers'},
  M:{c:'#b070ff',w:'Missile',wd:'a homing missile that blows up',b:'Multi',bd:'+0.25 extra shots'},
  N:{c:'#ffa040',w:'Nova',wd:'a burning ring around the word',b:'Nuke',bd:'kills explode +1.5% of the time'},
- O:{c:'#c090ff',w:'Orbit',wd:'an orb that circles the word',b:'Outlast',bd:'heal +0.3 health a second'},
+ O:{c:'#c090ff',w:'Orbit',wd:'an orb that circles the word',b:'Outlast',bd:'heal +0.1 health a second'},
  P:{c:'#9fd0ff',w:'Plasma',wd:'a slow ball the way you move, grinds through',b:'Pierce',bd:'shots go through +0.34 more'},
  Q:{c:'#e070ff',w:'Quills',wd:'8 spikes in a circle',b:'Quality',bd:'+1.5% critical hit chance'},
  R:{c:'#80ff80',w:'Ricochet',wd:'a shot that bounces between numbers',b:'Range',bd:'+8% range'},
  S:{c:'#ffe860',w:'Shotgun',wd:'6 pellets the way you move',b:'Swift',bd:'+4% move speed'},
  T:{c:'#5ac83a',w:'Toxic',wd:'lobs a toxic bomb that leaves a puddle',b:'Thorns',bd:'numbers touching you take +4 damage a second'},
- U:{c:'#60c0ff',w:'UFO',wd:'a saucer that flies around and zaps below it',b:'Untouchable',bd:'a bubble blocks hits, recharges 8% faster'},
- V:{c:'#c03030',w:'Vortex',wd:'a whirlpool that pulls numbers in',b:'Vampire',bd:'heal +0.1 health per hit'},
+ U:{c:'#60c0ff',w:'UFO',wd:'a saucer that flies around and zaps below it',b:'Untouchable',bd:'a bubble blocks hits, recharges 5% faster'},
+ V:{c:'#c03030',w:'Vortex',wd:'a whirlpool that pulls numbers in',b:'Vampire',bd:'heal +0.03 health per hit'},
  W:{c:'#e0e0e0',w:'Wave',wd:'a ring that pushes numbers away',b:'Wide',bd:'+8% bigger shots and areas'},
  X:{c:'#ff90e0',w:'Cross',wd:'4 shots in an X',b:'eXecute',bd:'+15% critical hit damage'},
  Y:{c:'#a0ff60',w:'Yo-yo',wd:'spins out up, right, down and left',b:'Yell',bd:'hits stun numbers +0.04s'},
@@ -50,11 +50,11 @@ for(const ch in LETTERS){const L=LETTERS[ch];L.name=L.w+' / '+L.b;L.desc='Starts
 // proj = only works on flying shots (on other weapons it gives +8% damage instead)
 const BOOST={
  A:{k:'magnet',v:.15,g:1}, B:{k:'bounce',v:.25,proj:1}, C:{k:'slow',v:.015,cap:.7}, D:{k:'dmg',v:.08},
- E:{k:'maxHp',v:10,g:1}, F:{k:'burn',v:3}, G:{k:'xp',v:.05,g:1}, H:{k:'home',v:.1,proj:1},
+ E:{k:'maxHp',v:5,g:1}, F:{k:'burn',v:3}, G:{k:'xp',v:.05,g:1}, H:{k:'home',v:.1,proj:1},
  I:{k:'cd',v:.015,cap:.6}, J:{k:'jet',v:.1,proj:1}, K:{k:'knock',v:8}, L:{k:'lethal',v:.06},
- M:{k:'multi',v:.25}, N:{k:'nuke',v:.015,cap:.6}, O:{k:'regen',v:.3,g:1}, P:{k:'pierce',v:.34,proj:1},
+ M:{k:'multi',v:.25}, N:{k:'nuke',v:.015,cap:.6}, O:{k:'regen',v:.1,g:1}, P:{k:'pierce',v:.34,proj:1},
  Q:{k:'crit',v:.015,cap:.75}, R:{k:'range',v:.08}, S:{k:'speed',v:.04,g:1}, T:{k:'thorns',v:4,g:1},
- U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.1}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
+ U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.03}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
@@ -385,7 +385,7 @@ function hurtEnemy(e,amt,wb,tick){
   if(wb.slow>0){e.slowA=Math.max(e.slowA||0,Math.min(.7,wb.slow));e.slowT=1.5}
   if(wb.burn>0){e.burn=Math.max(e.burn||0,wb.burn);e.burnT=3}
   if(wb.stun>0&&!tick)e.stunT=Math.max(e.stunT||0,wb.stun*(e.boss?.3:1));
-  if(wb.vamp>0)g.hp=Math.min(s.maxHp,g.hp+wb.vamp*(tick?Math.min(1,amt/5):1));
+  if(wb.vamp>0&&!(g.t<(e.vampT||0))){e.vampT=g.t+.5;g.hp=Math.min(s.maxHp,g.hp+wb.vamp)}   // each number can heal you at most twice a second
   if(wb.zing>0&&Math.random()<wb.zing*(tick?.05:1)){let o=null,bd=130;for(const q of g.enemies){if(q===e||q.hp<=0)continue;const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<bd){bd=d;o=q}}
    if(o){o.hp-=amt*.5;o.flash=.12;g.fx.push({x:o.x,y:o.y,t:.15,bolt:1,fx:e.x,fy:e.y})}}
   e.lastWb=wb}
@@ -417,7 +417,7 @@ function legend(){
  for(let i=0;i<it.length;i+=3)ctx.fillText(it.slice(i,i+3).join('     '),W/2,H/2+94+(i/3)*18)}
 function fsz(v){return 18+Math.min(v,9)*3+(v>9?Math.min(30,(v-9)*.4):0)}   // text size: grows, then levels off
 function er(e){return e.boss?46:10+(fsz(e.v)-18)*.6}
-function touchDmg(v){return Math.min(60,v<=9?3*v:27+(v-9)*.4)}               // contact damage, capped at 60
+function touchDmg(v){return 5*Math.pow(v,.75)}   // contact damage grows with the number: 1=5, 9=26, 100=79, 1000=445
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
@@ -444,8 +444,8 @@ function kill(e){
   if(s.leech)g.hp=Math.min(s.maxHp,g.hp+s.leech)}
 }
 function hitPlayer(dmg){
- if(g.inv>0)return;g.inv=.6;   // after any hit you are safe for a moment: no more chain-hits
- if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(3,15*Math.pow(.92,s.shield-1));g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
+ if(g.inv>0)return;g.inv=.35;   // after any hit you are safe for a moment: no more chain-hits
+ if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(6,15*Math.pow(.95,s.shield-1));g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
  dmg*=1-s.armor;g.hp-=dmg;g.hurt=.25;sfx('hurt',110,.15,'sawtooth',.06,80);g.fx.push({x:g.x,y:g.y-30,t:.4,txt:'-'+Math.round(dmg),bad:1});
 }
 function has(ch){return g.sel.some(i=>g.pool[i].ch===ch)}
@@ -760,7 +760,7 @@ function update(dt){
   const dl=nearLetterDist(e.x,e.y);
   if(s.thorns&&dl<CELL*1.2+er(e)*.5)e.hp-=s.thorns*dt;   // Thorns: numbers right next to you get hurt
   if(e.boss){e.cd-=dt;
-   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(12);e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
+   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(30+15*(g.bossN||1));e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
   else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v));e.hp=0;e.crash=1}}
  
  

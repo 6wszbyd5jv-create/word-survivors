@@ -56,3 +56,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Crossing bonus now 1 + 0.5 per extra crossing (was x crossings). Board bonus +3% per word, +5% per loop (was 8% / 15%).
 - 1s/2s/3s have 36/72/96 health. Levels a bit cheaper (8,6,.35).
 - Bots now: everyone dies about 2:40-4:00 (wall near 4 min, 2nd boss). Building style barely matters yet.
+
+## 2026-12-21 Health rebalance
+- Contact damage grows with the number: 5 x v^0.75 (1=5, 9=26, 100=79, 1000=445). Was capped at 60. Boss touch 30+15 x boss number (was 12).
+- Safe time after a hit 0.6s -> 0.35s. Bubble recharge at least 6s.
+- Boosts per letter: E +5 health (was 10), O +0.1 heal/s (was 0.3), V +0.03 per hit (was 0.1). Vampire heals at most twice a second per number (flames and puddles used to heal every frame).
+- Bot tests on hold (user, 2026-12-21).
