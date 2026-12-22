@@ -50,3 +50,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - A letter's x number scales its weapon damage and its boost. Capped boosts (cooldown, slow, crit, nuke, zing) use small amounts so caps come late.
 - Long-word bonus back to (1 + letters^2/10)/1.9. Base damage 9, +10% per level. First boss has less health. CAL re-tuned (lab correlation 0.79).
 - Bots (6 runs, 20 min cap): sloppy 2:51, long 3:46, lazy 5:06, tidy 20:00 (half capped). dense was too slow to finish. Problem: runs that survive about 4 min snowball and never die.
+
+## 2026-12-21 Too easy fix
+- Cause: one letter's x number reached ~100 (10-letter word x crossings x board bonus), so hits did 40x a number's health.
+- Crossing bonus now 1 + 0.5 per extra crossing (was x crossings). Board bonus +3% per word, +5% per loop (was 8% / 15%).
+- 1s/2s/3s have 36/72/96 health. Levels a bit cheaper (8,6,.35).
+- Bots now: everyone dies about 2:40-4:00 (wall near 4 min, 2nd boss). Building style barely matters yet.

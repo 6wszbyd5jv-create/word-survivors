@@ -422,9 +422,9 @@ function touchDmg(v){return Math.min(60,v<=9?3*v:27+(v-9)*.4)}               // 
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
 function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C)*Math.pow(1.08,Math.max(0,lv-10)))}
-const NEED_A=10,NEED_B=7,NEED_C=.4;
+const NEED_A=8,NEED_B=6,NEED_C=.35;   // cheaper levels, because numbers take more hits now
 const HPK=.85;   // overall number toughness (tuned with tools/bottest.ps1)
-function baseHp(v){return v<=3?[0,12,24,32][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
+function baseHp(v){return v<=3?[0,36,72,96][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
 function kill(e){
  g.kills++;g.run.bigKill=Math.max(g.run.bigKill,e.v);
  sfx('kill',520,.06,'triangle',.03,50);
@@ -606,10 +606,10 @@ function boardConnected(b){const ks=Object.keys(b);if(ks.length<2)return true;co
  while(st.length){const k=st.pop();n++;const p=bxy(k);for(const d of [[1,0],[-1,0],[0,1],[0,-1]]){const nk=bk(p[0]+d[0],p[1]+d[1]);if(b[nk]!==undefined&&!seen[nk]){seen[nk]=1;st.push(nk)}}}
  return n===ks.length}
 // the whole board gets a bonus for more words and, even more, for extra connections (loops)
-function boardMult(R){const nw=R.words.length;return 1+.08*Math.max(0,nw-1)+.15*Math.max(0,R.inter-(nw-1))}
+function boardMult(R){const nw=R.words.length;return 1+.03*Math.max(0,nw-1)+.05*Math.max(0,R.inter-(nw-1))}
 const LEN_K=10;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
 function lenBonus(n){return (1+n*n/LEN_K)/(1+9/LEN_K)}
-function wordVal(w){return Math.max(1,w.conn)*lenBonus(w.w.length)}   // a word counts x(its connections) x(length bonus)
+function wordVal(w){return (1+.5*Math.max(0,w.conn-1))*lenBonus(w.w.length)}   // a word counts x(1 + half a step per extra crossing) x(length bonus)
 function boardFactors(b,mode){
  const R=boardRuns(b),bm=boardMult(R),f={};
  for(const k in b){const ws=R.cw[k]||[];let v=1;
@@ -651,7 +651,8 @@ function recompute(first){
  s.speed*=Math.min(1.8,1+(gl.speed||0));s.thorns=gl.thorns||0;s.shield=gl.shield||0;
  g.vert=[];g.vertObj=new Set();g.pal=false;
  g.perfect=g.sel.length===g.pool.length&&g.pool.length>=2;
- s.dmg*=1+.1*(g.level-1);s.rate*=1+.07*(g.level-1);
+    // damage grows with level so it keeps up with bigger numberss.rate*=1+.07*(g.level-1);
+ s.dmg*=1+.1*(g.level-1);   // a little stronger every level
  if(g.perfect)s.dmg*=1.25;
  if(!first)g.hp=Math.max(1,Math.min(s.maxHp,g.hp+Math.max(0,s.maxHp-oldMax)));
  g.shieldUp=true}
