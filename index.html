@@ -58,7 +58,7 @@ const BOOST={
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:2.2,G:0.183,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.114,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:1.45,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -80,6 +80,8 @@ function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b
  if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff6ab0',k:'pellet',dmg:b.spark})}
 // facing weapons aim at the closest number in front of you (within 70 degrees), or straight ahead
 function faceTarget(x,y,R){const fa=Math.atan2(g.faceY??0,g.faceX??1);let best=null,bd=R;for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-x,e.y-y);if(d>=bd)continue;let da=Math.abs(Math.atan2(e.y-y,e.x-x)-fa);if(da>Math.PI)da=6.283-da;if(da<1.22){bd=d;best=e}}return best||{x:x+Math.cos(fa)*200,y:y+Math.sin(fa)*200}}
+// where a number will be after s seconds (it walks toward you), so lobbed bombs land on it
+function lead(t,s0){if(!t.sp)return t;const a=Math.atan2(g.y-t.y,g.x-t.x),d=Math.min(Math.hypot(g.x-t.x,g.y-t.y)*.8,t.sp*s0);return {x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d}}
 function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
 const WPN={
  A:{cd:1.4,face:1,rng:.3,fn:(l,x,y,t)=>{const a0=aimAt(x,y,t),R=115*(1+CUR.range)*(1+CUR.wide);   // Arc: a sweeping slash in front of you
@@ -102,7 +104,7 @@ const WPN={
  Q:{cd:3,proj:1,rng:.7,fn:(l,x,y)=>{const o=Math.random()*6.283;for(let i=0;i<8;i++)shot(x,y,o+i*Math.PI/4,{sp:380,life:.55,r:3.5,len:1.6,col:'#e070ff',k:'quill',dmg:wd(1.5,l)})}},
  R:{cd:2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:460,life:2.2,r:5,len:1.4,col:'#40d060',k:'ball',bounce:3+Math.floor(l.f),dmg:wd(2,l),nodecay:1})},
  S:{cd:1.5,face:1,proj:1,rng:.7,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=0;i<6;i++)shot(x,y,a+(i-2.5)*.14,{sp:620,life:.3,r:3.5,len:1,col:'#ff9a1a',k:'pellet',dmg:wd(1.2,l),kb:8})}},
- T:{cd:3.2,rng:1.1,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.55,f:l.f,zone:{r:62,t:4,max:4,dps:wd(5,l),kind:'toxic'}})},
+ T:{cd:3.2,rng:1.1,fn:(l,x,y,t)=>{const ld=lead(t,.55);g.bombs.push({x,y,tx:ld.x,ty:ld.y,t:.55,f:l.f,zone:{r:62,t:4,max:4,dps:wd(5,l),kind:'toxic'}})}},
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65*(l.pw||1),hit:new Set()})},
  X:{cd:1.4,proj:1,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
