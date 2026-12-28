@@ -68,3 +68,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Numbers get tougher faster: health x(1+t/220)x(1+((t-150)/240)^2). Spawn groups grow every 80s (was 105s).
 - Bots now walk to gems (gems no longer come to you).
 - Hazard mines: trigger radius 58 (was 34), bigger art with a faint yellow ring showing the trigger area.
+
+## 2026-12-28 Playtest log
+- Every run is logged (TLOG in index.html): snapshots every 15s (time, level, health, kills, enemies, biggest number, xp, gems left behind, damage per second per weapon), every Ready (words, each weapon's x/power/boosts, player stats), level-up picks, damage taken by source, total damage per weapon, last hits before death.
+- Runs of 20s+ auto-download to Downloads as wordsurv-run-YYYYMMDD-HHMMSS.json. End screen: Save log (L). Last 20 runs also kept in localStorage 'wordsurv_logs'.
+- To tune: read the newest files in C:\Users\noahm\Downloads.

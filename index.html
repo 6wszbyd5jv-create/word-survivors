@@ -163,7 +163,7 @@ function endRun(st){
  if(cur.bestS&&(!LS.bestWord||cur.bestS>LS.bestWord.score))LS.bestWord={w:cur.bestW,score:cur.bestS};
  if(cur.bigKill>LS.bigKill)LS.bigKill=cur.bigKill;
  if(isDaily()){if(!LS.daily||LS.daily.date!==dayKey())LS.daily={date:dayKey(),plays:0,best:null};LS.daily.plays++;if(!LS.daily.best||cur.score>LS.daily.best.score)LS.daily.best=cur}
- saveLS();beep(140,.5,'sawtooth',.06);
+ saveLS();beep(140,.5,'sawtooth',.06);tlogEnd(st);
 }
 
 function reset(){
@@ -171,7 +171,7 @@ function reset(){
  g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],arcs:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
   xp:0,xpTotal:0,bossKills:0,endless:true,run:{words:0,longestW:'',longestLen:0,bestW:'',bestS:0,bigKill:0},lastScore:0,need:needFor(1),level:1,t:0,cd:0,spawn:0,enemies:[],bullets:[],gems:[],fx:[],parts:[],bombs:[],trail:[],hurt:0,kills:0,
   zapT:0,shieldT:0,shieldUp:true,orbA:0,bombT:1,whipT:1,whipSide:1,trailT:0,heroDef:''};
- recompute(true);
+ tlogStart();recompute(true);
  startL=isDaily()?dailyWord().split(''):[];msg='';state='start';g.sr=isDaily()?mulberry32(hashSeed('word-survivors-'+dayKey()+'-spawn')):null;g.rerollsUsed=0;
 }
 let startL=[];
@@ -276,6 +276,7 @@ addEventListener('keydown',e=>{
  else if(state==='stats'){if(e.key==='Escape'||e.key==='Tab'||e.key==='Enter'){state=statsBack;e.preventDefault()}}
  else if(state==='dead'&&e.key==='Tab'){openStats();e.preventDefault()}
  else if(state==='dead'&&k==='s')doShare()
+ else if(state==='dead'&&k==='l')saveLogAgain()
  else if(state==='dead'&&(k==='r'||e.key==='Enter'))reset();
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
@@ -289,7 +290,7 @@ cv.addEventListener('pointerdown',e=>{
  if(state==='start'){startClick(px,py);return}
  if(state==='spell'){buildPointerDown(px,py,e.button);return}
  if(state==='stats'){state=statsBack;return}
- if(state==='dead'){const b=endBtns().findIndex(r=>inR(r,px,py));if(b===0)reset();else if(b===1)doShare();else if(b===2)openStats();return}
+ if(state==='dead'){const b=endBtns().findIndex(r=>inR(r,px,py));if(b===0)reset();else if(b===1)doShare();else if(b===2)openStats();else if(b===3)saveLogAgain();return}
  if(state!=='play'){reset();return}
  touch={sx:px,sy:py,x:px,y:py}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -314,6 +315,7 @@ function openLevel(){
 function reroll(){if(g.rerolls>0&&g.picksLeft===g.picksTotal){g.rerolls--;g.rerollsUsed=(g.rerollsUsed||0)+1;beep(400,.08,'triangle',.05);openLevel()}}
 function pickChoice(i){ // you now take TWO of the three letters
  const c=choices[i];if(!c||c.taken)return;
+ if(TLOG)TLOG.picks.push({t:Math.round(g.t),lv:g.level,offered:choices.map(x=>x.letter).join(''),picked:c.letter});
  g.pool.push({ch:c.letter,lvl:1,isNew:true});c.taken=true;g.picksLeft--;beep(600,.08,'triangle',.05);
  if(g.picksLeft<=0||choices.every(x=>x.taken))openSpell()}
 // The spelling screen starts with your CURRENT words already typed (spaces included). Backspace to change them.
@@ -390,7 +392,7 @@ function hurtEnemy(e,amt,wb,tick){
   if(wb.zing>0&&Math.random()<wb.zing*(tick?.05:1)){let o=null,bd=130;for(const q of g.enemies){if(q===e||q.hp<=0)continue;const d=Math.hypot(q.x-e.x,q.y-e.y);if(d<bd){bd=d;o=q}}
    if(o){o.hp-=amt*.5;o.flash=.12;g.fx.push({x:o.x,y:o.y,t:.15,bolt:1,fx:e.x,fy:e.y})}}
   e.lastWb=wb}
- e.hp-=amt;e.flash=.12;if(crit)g.fx.push({x:e.x,y:e.y-10,t:.4,txt:'!',crit:1});
+ tlogDeal(wb,Math.min(amt,Math.max(0,e.hp)));e.hp-=amt;e.flash=.12;if(crit)g.fx.push({x:e.x,y:e.y-10,t:.4,txt:'!',crit:1});
  return amt;
 }
 // Numbers that are multiples of 10 get the power of EVERY number below that divides them evenly.
@@ -407,7 +409,7 @@ function abilityTick(e,dt){
  if(has(5)&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*.02*dt);
  if(has(6)&&dist<200)m*=1.6;   // no enemy bullets: hunters just rush you when they get close
  if(has(7)){e.dashT=(e.dashT??3)-dt;if(e.dashT<=0){e.dashT=2.5;e.dashing=.6}if(e.dashing>0){e.dashing-=dt;m*=e.boss?2:3.5}}
- if(has(9)&&dist<110){g.hp-=10*(1-s.armor)*dt;g.hurt=Math.max(g.hurt,.05)}
+ if(has(9)&&dist<110){g.hp-=10*(1-s.armor)*dt;tlogHurt('poison cloud',10*(1-s.armor)*dt,1);g.hurt=Math.max(g.hurt,.05)}
  if(has(10)){e.sumT=(e.sumT??5)-dt;if(e.sumT<=0&&g.enemies.length<290){e.sumT=8;g.enemies.push(child(e.x,e.y,1+Math.floor(Math.random()*3)))}}
  if(has(20)&&e.hp<e.max*.5)m*=1.3;
  return m}
@@ -435,7 +437,7 @@ function kill(e){
   g.fx.push({ring:1,x:e.x,y:e.y,t:.3,max:.3,r:60,col:'#ffa040'});for(const o of g.enemies)if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<60){o.nuked=1;o.hp-=Math.max(8,e.max*.5)}}
  if(e.ab&&!e.crash){
   if(e.ab.includes(4))for(let i=0;i<2;i++)g.enemies.push(child(e.x,e.y,Math.min(60,Math.max(1,Math.floor(e.v/10)))));
-  if(e.ab.includes(25)){g.fx.push({ring:1,x:e.x,y:e.y,t:.35,max:.35,r:110,col:'#f55'});if(nearLetterDist(e.x,e.y)<110)hitPlayer(25)}
+  if(e.ab.includes(25)){g.fx.push({ring:1,x:e.x,y:e.y,t:.35,max:.35,r:110,col:'#f55'});if(nearLetterDist(e.x,e.y)<110)hitPlayer(25,'25-power blast')}
  }
  if(e.boss){for(let i=0;i<5;i++)g.gems.push({x:e.x+(Math.random()-.5)*60,y:e.y+(Math.random()-.5)*60,v:10*s.xpMul,age:0});g.fx.push({x:e.x,y:e.y,t:1,txt:'BOSS DOWN!',good:1});
   g.bossKills++;if(g.bossKills>=BOSS_GOAL&&!g.endless&&state==='play')endRun('win');return}
@@ -444,10 +446,34 @@ function kill(e){
   if(Math.random()<.04)g.gems.push({x:e.x+8,y:e.y+8,v:0,heart:1,age:0});g.fx.push({x:e.x,y:e.y,t:.4,txt:e.v});
   if(s.leech)g.hp=Math.min(s.maxHp,g.hp+s.leech)}
 }
-function hitPlayer(dmg){
+// ---------- Playtest log: records each run so the numbers can be tuned from real play ----------
+// Saved in this browser (last 20 runs) and downloaded as a file when a run ends (Downloads folder).
+let TLOG=null;
+function r1(v){return Math.round(v*10)/10}
+function tlogStart(){TLOG={v:1,start:new Date().toISOString(),mode:mode,diff:diff,starter:'',dealt:{},dealtWin:{},hurt:{},hurtN:{},snaps:[],builds:[],picks:[],nextSnap:15}}
+function tlogDeal(wb,amt){if(!TLOG||!(amt>0))return;const k=wb&&wb.src?wb.src:'other';TLOG.dealt[k]=(TLOG.dealt[k]||0)+amt;TLOG.dealtWin[k]=(TLOG.dealtWin[k]||0)+amt}
+function tlogHurt(src,d,tick){if(!TLOG)return;TLOG.hurt[src]=(TLOG.hurt[src]||0)+d;if(!tick)TLOG.hurtN[src]=(TLOG.hurtN[src]||0)+1}
+function tlogTick(){if(!TLOG||g.t<TLOG.nextSnap)return;const span=g.t-(TLOG.lastSnapT||0);TLOG.lastSnapT=g.t;TLOG.nextSnap+=15;   // every 15 seconds
+ const dps={};for(const k in TLOG.dealtWin)dps[k]=r1(TLOG.dealtWin[k]/Math.max(1,span));TLOG.dealtWin={};
+ let ehp=0,big=0;for(const e of g.enemies){ehp+=e.hp;big=Math.max(big,e.v)}
+ TLOG.snaps.push({t:Math.round(g.t),lv:g.level,hp:Math.round(g.hp),maxHp:Math.round(s.maxHp),kills:g.kills,enemies:g.enemies.length,enemyHp:Math.round(ehp),biggest:big,xp:Math.round(g.xp)+'/'+g.need,gemsLeft:g.gems.length,dps})}
+function tlogBuild(kind){if(!TLOG)return;const F=boardFactors(g.board,SCORE_MODE);
+ TLOG.builds.push({t:Math.round(g.t),lv:g.level,kind,words:g.words.slice(),placed:g.lets.length,pool:g.pool.length,crossings:F.R.inter,boardX:r1(F.bm),
+  weapons:g.weps.map(w=>({word:w.word,weapon:LETTERS[w.ch].w,x:r1(w.f),power:r1(w.pw),boosts:Object.fromEntries(Object.entries(w.b).filter(e=>e[0]!=='src'&&e[1]>0).map(e=>[e[0],Math.round(e[1]*1000)/1000]))})),
+  player:{maxHp:Math.round(s.maxHp),regen:r1(s.regen),speed:Math.round(s.speed),magnet:Math.round(s.magnet),shield:r1(s.shield),thorns:r1(s.thorns),xpMul:r1(s.xpMul),dmg:r1(s.dmg)}})}
+function tlogEnd(st){if(!TLOG)return;const c=g.cur||{};
+ TLOG.end={state:st,t:Math.round(g.t),level:g.level,kills:g.kills,bosses:g.bossKills,lastWords:g.words.slice(),lastHits:(TLOG.lastHits||[]).slice(-8)};
+ TLOG.dealtTotal={};for(const k in TLOG.dealt)TLOG.dealtTotal[k]=Math.round(TLOG.dealt[k]);delete TLOG.dealt;delete TLOG.dealtWin;
+ for(const k in TLOG.hurt)TLOG.hurt[k]=Math.round(TLOG.hurt[k]);
+ try{const all=JSON.parse(localStorage.getItem('wordsurv_logs')||'[]');all.push(TLOG);while(all.length>20)all.shift();localStorage.setItem('wordsurv_logs',JSON.stringify(all))}catch(e){}
+ if(g.t>=20)tlogDownload(TLOG);g.logSaved=performance.now()}
+function tlogDownload(L){try{const d=new Date(L.start),p=n=>String(n).padStart(2,'0');
+ const name='wordsurv-run-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.json';
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(L,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
+function hitPlayer(dmg,src){
  if(g.inv>0)return;g.inv=.35;   // after any hit you are safe for a moment: no more chain-hits
- if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(6,15*Math.pow(.95,s.shield-1));g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});return}
- dmg*=1-s.armor;g.hp-=dmg;g.hurt=.25;sfx('hurt',110,.15,'sawtooth',.06,80);g.fx.push({x:g.x,y:g.y-30,t:.4,txt:'-'+Math.round(dmg),bad:1});
+ if(s.shield>0&&g.shieldUp){g.shieldUp=false;g.shieldT=Math.max(6,15*Math.pow(.95,s.shield-1));g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'blocked',good:1});tlogHurt('blocked by bubble',0);return}
+ dmg*=1-s.armor;tlogHurt(src||'other',dmg);if(TLOG){(TLOG.lastHits=TLOG.lastHits||[]).push({t:r1(g.t),src:src||'other',dmg:Math.round(dmg),hpAfter:Math.round(g.hp-dmg)});if(TLOG.lastHits.length>12)TLOG.lastHits.shift()}g.hp-=dmg;g.hurt=.25;sfx('hurt',110,.15,'sawtooth',.06,80);g.fx.push({x:g.x,y:g.y-30,t:.4,txt:'-'+Math.round(dmg),bad:1});
 }
 function has(ch){return g.sel.some(i=>g.pool[i].ch===ch)}
 function part(x,y,vx,vy,t,col,r){g.parts.push({x,y,vx,vy,t,max:t,col,r})}
@@ -643,6 +669,7 @@ function recompute(first){
    if(B.proj&&!spec.proj){bo.dmg+=.08*u;return}        // a boost this weapon cannot use turns into damage
    bo[B.k]+=B.v*u});
   for(const q in BOOST){const B=BOOST[q];if(B.cap&&!B.g)bo[B.k]=Math.min(B.cap,bo[B.k])}
+  bo.src=ch+' '+w.w;   // for the playtest log
   if('FNUY'.includes(ch)&&bo.multi){bo.dmg+=bo.multi*.3;bo.multi=0}   // flames and rings cannot fire extra copies: more damage instead
   // the weapon slides along a line from the first letter to the last letter of its word
   const pa=pos[bk(w.cells[0].x,w.cells[0].y)],pb=pos[bk(w.cells[w.cells.length-1].x,w.cells[w.cells.length-1].y)];
@@ -666,7 +693,7 @@ function confirmStart(){
  if(st==='bad'){msg='"'+w+'" has no dictionary entry';return}
   if(!canHurt(w)){msg='Your word needs a consonant (vowels are not weapons)';return}
  g.pool=startL.map(ch=>({ch,lvl:1}));g.board={'0,0':0,'1,0':1,'2,0':2};g.starter=false;
- recompute(true);g.hp=s.maxHp;g.heroDef=w;msg='';state='play';recordWord();
+ recompute(true);g.hp=s.maxHp;g.heroDef=w;msg='';state='play';recordWord();if(TLOG){TLOG.starter=w;tlogBuild('start')}
  for(let i=0;i<7;i++)spawnEnemy(200+Math.random()*160)}
 // ---------- distances to the crossword (every letter is part of your body) ----------
 function nearLetterXY(x,y){let m=1e9,bx=g.x,by=g.y;for(const l of g.lets){const px=g.x+l.dx,py=g.y+l.dy,d=Math.hypot(px-x,py-y);if(d<m){m=d;bx=px;by=py}}return {x:bx,y:by}}
@@ -675,7 +702,7 @@ function nearest(maxD){const out=[];for(const e of g.enemies){if(e.hp<=0)continu
 function nearestTo(x,y,maxD){let best=null,bd=maxD;for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-x,e.y-y);if(d<bd){bd=d;best=e}}return best}
 
 function update(dt){
- g.t+=dt;
+ g.t+=dt;tlogTick();
  if(g.t>=g.nextBoss&&g.enemies.filter(e=>e.boss).length<3){g.nextBoss+=75;spawnBoss()}
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),
      dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
@@ -772,14 +799,14 @@ function update(dt){
  g.bombs=g.bombs.filter(b=>!b.done);
  // numbers chase the middle of your crossword, but they hurt you when they touch ANY letter
  for(const e of g.enemies){e.oh-=dt;e.flash=Math.max(0,(e.flash||0)-dt);
-  if(e.slowT>0)e.slowT-=dt;if(e.burnT>0){e.burnT-=dt;e.hp-=e.burn*dt}if(e.stunT>0)e.stunT-=dt;   // Cold, Fever and Yell
+  if(e.slowT>0)e.slowT-=dt;if(e.burnT>0){e.burnT-=dt;tlogDeal({src:'burn (Fever boost)'},Math.min(e.burn*dt,Math.max(0,e.hp)));e.hp-=e.burn*dt}if(e.stunT>0)e.stunT-=dt;   // Cold, Fever and Yell
   const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.stunT>0?0:e.sp*(1-s.slow)*(1-(e.slowT>0?e.slowA:0))*abm;e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;
   if(e.hp<=0)continue;
   const dl=nearLetterDist(e.x,e.y);
-  if(s.thorns&&dl<CELL*1.2+er(e)*.5)e.hp-=s.thorns*dt;   // Thorns: numbers right next to you get hurt
+  if(s.thorns&&dl<CELL*1.2+er(e)*.5){tlogDeal({src:'thorns (T boost)'},Math.min(s.thorns*dt,Math.max(0,e.hp)));e.hp-=s.thorns*dt}   // Thorns: numbers right next to you get hurt
   if(e.boss){e.cd-=dt;
-   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(30+15*(g.bossN||1));e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
-  else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v));e.hp=0;e.crash=1}}
+   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(30+15*(g.bossN||1),'boss '+e.v);e.cd=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*70;e.y+=Math.sin(ba)*70}}
+  else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v),'touch '+(e.v<10?'1-9':e.v<100?'10-99':e.v<1000?'100-999':'1000+'));e.hp=0;e.crash=1}}
  
  
  let dead;
@@ -969,7 +996,7 @@ function boardStates(b,P){
   w.cells.forEach(c=>{const k=bk(c.x,c.y);if(!st[k]||rank[v]>rank[st[k]])st[k]=v})});
  for(const k in P)st[k]='ok';
  return {st,R}}
-function keepOldB(){g.pool.forEach(t=>t.isNew=false);recompute(false);state='play'}
+function keepOldB(){g.pool.forEach(t=>t.isNew=false);recompute(false);tlogBuild('kept old');state='play'}
 function confirmB(){
  const R=boardRuns(wb);let waiting=false;
  R.words.forEach(w=>{if(wordState(w.w)==='wait'){ensureDef(w.w);waiting=true}});
@@ -978,7 +1005,7 @@ function confirmB(){
  if(bEmpty(P)){if(bEmpty(g.board)){msg='Make at least one real word first.';return}keepOldB();return}
  g.board=cloneB(P);g.pool.forEach(t=>t.isNew=false);g.starter=false;recompute(false);g.heroDef=g.words.join(' ');recordWord();
  if(g.perfect)g.hp=Math.min(s.maxHp,g.hp+20);
- bsel={};state='play'}
+ tlogBuild('ready');bsel={};state='play'}
 function buildPointerDown(px,py,btn){
  msg='';
  if(btn===0&&inR(bReady(),px,py)){confirmB();return}
@@ -1226,7 +1253,8 @@ function drawLevel(){
    shown.forEach((i,n)=>{tileBox(x0+n*(lsz+gp),y,lsz,lsz,.6,null);tileLetter(g.pool[i].ch,x0+n*(lsz+gp)+lsz/2,y+lsz/2,lsz*.6,.7)})}}
 
 // ---------- end screen ----------
-function endBtns(){return rowButtons(3,H-12)}
+function endBtns(){return rowButtons(4,H-12)}
+function saveLogAgain(){try{const all=JSON.parse(localStorage.getItem('wordsurv_logs')||'[]');if(all.length)tlogDownload(all[all.length-1]);g.logSaved=performance.now()}catch(e){}}
 function drawEnd(){
  const N=W<720;ctx.fillStyle='rgba(20,14,6,.82)';ctx.fillRect(0,0,W,H);
  chalkTitle('Your word fell apart',W/2,N?30:38,N?28:36);
@@ -1253,7 +1281,8 @@ function drawEnd(){
  ctx.textAlign='center';ctx.fillStyle='#bba';ctx.font=fnt(12);
  if(g.shared&&performance.now()-g.shared<2600){ctx.fillStyle=GOLD;ctx.font=fnt(15,true);ctx.fillText('Copied! Paste it to share.',W/2,Math.min(endBtns()[0].y-14,top+hh+22))}
  else{ctx.fillStyle='#d9d2bd';ctx.font=fnt(N?12:14);ctx.fillText(isDaily()?'Same word for everyone today. Beat your friends!':'Press R to play again, S to share, Tab for records',W/2,Math.min(endBtns()[0].y-14,top+hh+22))}
- const eb=endBtns();['Play again (R)','Share result (S)','All records (Tab)'].forEach((l,i)=>woodBtn(eb[i],l,{hot:i===1}))}
+ const eb=endBtns();['Play again (R)','Share result (S)','All records (Tab)','Save log (L)'].forEach((l,i)=>woodBtn(eb[i],l,{hot:i===1}))
+  if(g.logSaved&&performance.now()-g.logSaved<4000){ctx.fillStyle=GOLD;ctx.font=fnt(14,true);ctx.textAlign='center';ctx.fillText('Playtest log saved to your Downloads folder',W/2,eb[0].y-34)}}
 function shareText(){
  const c=g.cur||{},daily=isDaily();
  return (daily?'Word Survivors Daily #'+dayNum()+' ('+dayKey()+')':'Word Survivors')+'\nI lasted '+fmtT(c.t||0)+' | '+(c.bosses||0)+' bosses | level '+(c.level||1)+
