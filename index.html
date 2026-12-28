@@ -57,7 +57,7 @@ const BOOST={
  U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.03}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
-let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
+let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
 const CAL={A:3.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.6,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
@@ -747,15 +747,17 @@ function update(dt){
     let want=.5;if(L2>1)want=Math.max(0,Math.min(1,((tx-g.x-l.ax)*sx0+(ty-g.y-l.ay)*sy0)/L2));
     const len=Math.sqrt(L2)||1,step=220*dt/len;l.u+=Math.max(-step,Math.min(step,want-l.u));
     l.dx=l.ax+sx0*l.u;l.dy=l.ay+sy0*l.u;
-    const ta=Math.atan2(ty-(g.y+l.dy),tx-(g.x+l.dx));let da=ta-l.aim;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;l.aim+=da*Math.min(1,10*dt)}
+    const sp0=WPN[l.ch],faceW=(sp0&&sp0.face)||l.ch==='F',ft0=faceW?faceTarget(g.x+l.dx,g.y+l.dy,s.range*1.3):null;   // facing weapons point the barrel the way they will shoot
+    const ta=faceW?Math.atan2(ft0.y-(g.y+l.dy),ft0.x-(g.x+l.dx)):Math.atan2(ty-(g.y+l.dy),tx-(g.x+l.dx));let da=ta-l.aim;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;l.aim+=da*Math.min(1,10*dt)}
    const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch],B=l.b,rm=1+B.range,spd=dt*cm/(1-B.cd);CUR=B;
    if(w){l.t1-=spd;if(l.t1<=0){const R=(w.rng||1)*s.range*rm;let tg=nearestTo(lx,ly,R);if(tg&&w.face)tg=faceTarget(lx,ly,R);
      if(tg){const n0={bu:g.bullets.length,zo:g.zones.length,mi:g.mines.length,bo:g.bombs.length,wa:g.waves.length};
-      w.fn(l,lx,ly,tg);for(let m=Math.floor(B.multi+Math.random());m>0;m--)w.fn(l,lx,ly,{x:tg.x+(Math.random()-.5)*70,y:tg.y+(Math.random()-.5)*70});   // Multi: extra copies
+      let fx=lx,fy=ly;if(!'QXWGHEN'.includes(l.ch)){const ang=aimAt(lx,ly,tg);l.aim=ang;fx=lx+Math.cos(ang)*MUZZLE;fy=ly+Math.sin(ang)*MUZZLE}   // aimed shots leave from the tip of the barrel
+      w.fn(l,fx,fy,tg);for(let m=Math.floor(B.multi+Math.random());m>0;m--)w.fn(l,fx,fy,{x:tg.x+(Math.random()-.5)*70,y:tg.y+(Math.random()-.5)*70});   // Multi: extra copies
       applyBoosts(B,n0);l.t1=w.cd}else l.t1=.15}}
    else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.38*(1+B.wide);
-    if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);
-     for(let i=0;i<6;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(lx,ly,Math.cos(a)*v,Math.sin(a)*v,len/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4);g.parts[g.parts.length-1].hold=1}   // flame bits fly the full range
+    if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);l.aim=a0;const mx=lx+Math.cos(a0)*MUZZLE,my=ly+Math.sin(a0)*MUZZLE;   // flames come out of the barrel tip
+     for(let i=0;i<6;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(mx,my,Math.cos(a)*v,Math.sin(a)*v,(len-MUZZLE)/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4);g.parts[g.parts.length-1].hold=1}   // flame bits fly the full range
      for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)*.5<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)hurtEnemy(e,5*l.f*s.dmg*l.pw*dt,B,1)}}}}
    else if(l.ch==='N'){const R=CELL*2.2*rm*(1+B.wide);l.nr=R;for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<R)hurtEnemy(e,4*l.f*s.dmg*l.pw*dt,B,1)}
    else if(l.ch==='O'){const n=1+Math.floor(B.multi);l.orbs=[];   // Orbit: orbs go around the whole word on an oval
@@ -868,7 +870,7 @@ function drawCrossword(cx,cy){
 function drawEmitters(cx,cy){
  for(const l of g.weps){const x=cx+l.dx,y=cy+l.dy;
   {ctx.save();ctx.translate(x,y);ctx.rotate(l.aim||0);   // a little gun barrel behind the word, poking out where the weapon is
-   const col=LETTERS[l.ch].c,bl=CELL*.95,bw=10;ctx.fillStyle='#3a2a1a';rr(0,-bw/2-2,bl+3,bw+4,4);ctx.fill();ctx.fillStyle=col;rr(0,-bw/2,bl,bw,3);ctx.fill();
+   const col=LETTERS[l.ch].c,bl=MUZZLE,bw=10;ctx.fillStyle='#3a2a1a';rr(0,-bw/2-2,bl+3,bw+4,4);ctx.fill();ctx.fillStyle=col;rr(0,-bw/2,bl,bw,3);ctx.fill();
    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(4,-bw/2+1,bl-8,2);ctx.restore()}
   if(l.ch==='O'&&l.orbs)for(const o of l.orbs){const ox=cx+(o.x-g.x),oy=cy+(o.y-g.y);ctx.beginPath();ctx.arc(ox,oy,10,0,6.283);ctx.fillStyle='#c090ff';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(ox-3,oy-3,3.5,0,6.283);ctx.fillStyle='#f0e0ff';ctx.fill();ctx.lineWidth=1}
   if(l.ch==='U'&&l.ux!==undefined){const ux=cx+(l.ux-g.x),uy=cy+(l.uy-g.y);ctx.save();ctx.translate(ux,uy);ctx.fillStyle='rgba(120,220,255,.18)';ctx.beginPath();ctx.moveTo(-8,6);ctx.lineTo(8,6);ctx.lineTo(20,40);ctx.lineTo(-20,40);ctx.closePath();ctx.fill();
