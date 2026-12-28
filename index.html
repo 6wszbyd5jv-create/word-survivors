@@ -57,8 +57,9 @@ const BOOST={
  U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.03}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
+const NOBARREL='OUNWGHEQXY';   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:3.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:2.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -96,7 +97,7 @@ const WPN={
  J:{cd:1.6,face:1,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
  K:{cd:1.1,face:1,proj:1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
  L:{cd:2,face:1,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
-  for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9)hurtEnemy(e,wd(2.8,l))}
+  for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,pr=ex*dx+ey*dy;if(pr<0||pr>len)continue;if(Math.abs(ex*dy-ey*dx)<er(e)+9*(1+CUR.wide))hurtEnemy(e,wd(2.8,l),CUR)}
   g.fx.push({beam:1,x1:x,y1:y,x2:x+dx*len,y2:y+dy*len,t:.2,max:.2})}},
  M:{cd:2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:230,life:2.6,r:6,len:1.6,col:'#b070ff',home:1,k:'missile',boom:46,dmg:wd(2.8,l)})},
  P:{cd:3.6,face:1,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:110,life:3.6,pierce:99,r:17,len:.2,col:'#7fd0ff',k:'plasma',dmg:wd(1,l),nodecay:1,rehit:.3,rt:.3,kb:0})},
@@ -107,7 +108,7 @@ const WPN={
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65*(l.pw||1),hit:new Set()})},
  X:{cd:1.4,proj:1,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
- Z:{cd:1.8,rng:1.2,fn:(l,x,y)=>{const c=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<s.range*1.2);if(c.length){const e=c[Math.floor(Math.random()*c.length)];hurtEnemy(e,wd(2.5,l));g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:x,fy:y})}}}
+ Z:{cd:1.8,rng:1.2,fn:(l,x,y,t)=>{if(t&&t.hp>0){hurtEnemy(t,wd(2.5,l),CUR);g.fx.push({x:t.x,y:t.y,t:.25,bolt:1,fx:x,fy:y})}}}   // lightning from the barrel tip to the number it points at
 };
 const VOWELS='AEIOU';
 const DMG_LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';   // every letter is a weapon when it starts a word
@@ -752,7 +753,7 @@ function update(dt){
    const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch],B=l.b,rm=1+B.range,spd=dt*cm/(1-B.cd);CUR=B;
    if(w){l.t1-=spd;if(l.t1<=0){const R=(w.rng||1)*s.range*rm;let tg=nearestTo(lx,ly,R);if(tg&&w.face)tg=faceTarget(lx,ly,R);
      if(tg){const n0={bu:g.bullets.length,zo:g.zones.length,mi:g.mines.length,bo:g.bombs.length,wa:g.waves.length};
-      let fx=lx,fy=ly;if(!'QXWGHEN'.includes(l.ch)){const ang=aimAt(lx,ly,tg);l.aim=ang;fx=lx+Math.cos(ang)*MUZZLE;fy=ly+Math.sin(ang)*MUZZLE}   // aimed shots leave from the tip of the barrel
+      let fx=lx,fy=ly;if(!NOBARREL.includes(l.ch)){const ang=aimAt(lx,ly,tg);l.aim=ang;fx=lx+Math.cos(ang)*MUZZLE;fy=ly+Math.sin(ang)*MUZZLE}   // aimed shots leave from the tip of the barrel
       w.fn(l,fx,fy,tg);for(let m=Math.floor(B.multi+Math.random());m>0;m--)w.fn(l,fx,fy,{x:tg.x+(Math.random()-.5)*70,y:tg.y+(Math.random()-.5)*70});   // Multi: extra copies
       applyBoosts(B,n0);l.t1=w.cd}else l.t1=.15}}
    else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.38*(1+B.wide);
@@ -773,7 +774,7 @@ function update(dt){
      for(const e of g.enemies)if(e.hp>0&&(e.oh||0)<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14*(1+B.wide)){hurtEnemy(e,wd(2,l),B);e.oh=.25}
      if(k>=1){l.yo=null;l.t1=1}}}}
   CUR=null;
-  for(const q of g.arcs){q.d+=380*dt;q.w=q.w0+q.d*.32;   // the arc gets wider as it flies, and its hits get weaker by the same amount
+  for(const q of g.arcs){q.d+=380*dt;q.w=q.w0+q.d*.2;   // the arc gets wider as it flies, and its hits get weaker by the same amount
    const ca=Math.cos(q.a),sa=Math.sin(q.a),px=q.x+ca*q.d,py=q.y+sa*q.d,dm=q.dmg*q.w0/q.w;
    for(const e of g.enemies){if(e.hp<=0||q.hit.has(e))continue;const ex=e.x-px,ey=e.y-py,along=ex*ca+ey*sa,side=-ex*sa+ey*ca;
     if(Math.abs(along)<14+er(e)&&Math.abs(side)<q.w+er(e)*.6){q.hit.add(e);hurtEnemy(e,dm,q.wb);g.fx.push({x:e.x,y:e.y-8,t:.3,txt:dm>=10?Math.round(dm):dm.toFixed(1),dmg:1})}}}
@@ -869,7 +870,7 @@ function drawCrossword(cx,cy){
  if(s.shield&&g.shieldUp){ctx.fillStyle='#60c0ff22';ctx.beginPath();ctx.arc(cx,cy,Math.min(g.boardR,110)+10,0,6.283);ctx.fill();ring(cx,cy,Math.min(g.boardR,110)+10,'#60c0ff',2)}}
 function drawEmitters(cx,cy){
  for(const l of g.weps){const x=cx+l.dx,y=cy+l.dy;
-  {ctx.save();ctx.translate(x,y);ctx.rotate(l.aim||0);   // a little gun barrel behind the word, poking out where the weapon is
+  if(!NOBARREL.includes(l.ch)){ctx.save();ctx.translate(x,y);ctx.rotate(l.aim||0);   // a little gun barrel behind the word, poking out where the weapon is
    const col=LETTERS[l.ch].c,bl=MUZZLE,bw=10;ctx.fillStyle='#3a2a1a';rr(0,-bw/2-2,bl+3,bw+4,4);ctx.fill();ctx.fillStyle=col;rr(0,-bw/2,bl,bw,3);ctx.fill();
    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(4,-bw/2+1,bl-8,2);ctx.restore()}
   if(l.ch==='O'&&l.orbs)for(const o of l.orbs){const ox=cx+(o.x-g.x),oy=cy+(o.y-g.y);ctx.beginPath();ctx.arc(ox,oy,10,0,6.283);ctx.fillStyle='#c090ff';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(ox-3,oy-3,3.5,0,6.283);ctx.fillStyle='#f0e0ff';ctx.fill();ctx.lineWidth=1}

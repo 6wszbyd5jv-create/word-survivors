@@ -77,3 +77,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2026-12-28 From playtest log (FIX start, Hard)
 - Died 2:36 at level 4, 301 numbers on screen (cap 300), 38k enemy health vs ~115 flame dps. Swamped by count, slow xp.
 - Flame CAL .6 -> .85. Spawn groups grow every 100s (was 80). Health over time 1+t/300 (was t/220). Level cost growth 12% starts at level 6 (was 4).
+
+## 2026-12-28 Log 2 (MIX start, Hard)
+- Died 3:03 at level 7. AXE (Arc) did 30k of 56k damage, ~650 dps vs ~100 for others: it hits every number in a crowd. Arc grows slower (0.2 per unit, was 0.32), CAL 3.6 -> 2.6.
+- 295 numbers on screen at 2:45; 250 gems left (cap). Deaths from 10-99 touches (64-76 each).
+- No barrel for O U N W G H E Q X Y (NOBARREL). Zap now strikes the number its barrel points at. Laser and Zap now use their word's boosts (they ignored them before).
