@@ -78,7 +78,7 @@ function botPick(){var best=0,bv=-1e9,vr=g.pool.filter(function(p){return VOWELS
 var steer={dx:0,dy:0,t:0};
 function botSteer(){
  var bs=g.enemies.filter(function(e){return e.boss}),tx,ty;
- if(bs.length&&ST.kite){var b=bs[0],a=Math.atan2(g.y-b.y,g.x-b.x)+0.9;tx=b.x+Math.cos(a)*(250+g.boardR);ty=b.y+Math.sin(a)*(250+g.boardR)}else{var an=g.t*0.5;tx=g.x+Math.cos(an)*100;ty=g.y+Math.sin(an)*100}
+ if(bs.length&&ST.kite){var b=bs[0],a=Math.atan2(g.y-b.y,g.x-b.x)+0.9;tx=b.x+Math.cos(a)*(250+g.boardR);ty=b.y+Math.sin(a)*(250+g.boardR)}else{var gm=null,gd=600;g.gems.forEach(function(q){var d=Math.hypot(q.x-g.x,q.y-g.y);if(d<gd){gd=d;gm=q}});if(gm){tx=gm.x;ty=gm.y}else{var an=g.t*0.5;tx=g.x+Math.cos(an)*100;ty=g.y+Math.sin(an)*100}}   // gems no longer come to you: go pick them up
  var dx=tx-g.x,dy=ty-g.y,d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
  g.enemies.forEach(function(e){var ex=g.x-e.x,ey=g.y-e.y,ed=Math.hypot(ex,ey)||1,R=ST.R+g.boardR;if(ed<R){var w2=(R-ed)/R*2.2;dx+=ex/ed*w2;dy+=ey/ed*w2}});
  var dd=Math.hypot(dx,dy)||1;steer.dx=dx/dd;steer.dy=dy/dd}

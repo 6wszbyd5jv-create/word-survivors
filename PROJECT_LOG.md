@@ -62,3 +62,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Safe time after a hit 0.6s -> 0.35s. Bubble recharge at least 6s.
 - Boosts per letter: E +5 health (was 10), O +0.1 heal/s (was 0.3), V +0.03 per hit (was 0.1). Vampire heals at most twice a second per number (flames and puddles used to heal every frame).
 - Bot tests on hold (user, 2026-12-21).
+
+## 2026-12-28 Pacing
+- XP per level: from level 4 each level costs 8% more than the last (was flat until level 10).
+- Numbers get tougher faster: health x(1+t/220)x(1+((t-150)/240)^2). Spawn groups grow every 80s (was 105s).
+- Bots now walk to gems (gems no longer come to you).
+- Hazard mines: trigger radius 58 (was 34), bigger art with a faint yellow ring showing the trigger area.
