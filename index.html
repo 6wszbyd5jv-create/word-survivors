@@ -58,7 +58,7 @@ const BOOST={
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:3.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.6,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:3.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -355,7 +355,7 @@ function spawnEnemy(dd){
  const r=SR();
  if(g.t>30&&r<.15){e.v=Math.min(v,3);e.hp=e.v*1.1;e.sp*=1.8;e.kind='run'}        // fast, weak runners
  else if(g.t>60&&r<.25){e.v=Math.max(v,6);e.hp=baseHp(e.v)*1.2;e.sp*=.65;e.kind='tank'}  // slow, tough tanks
- e.hp*=(1+g.t/220)*(1+Math.pow(Math.max(0,g.t-150)/240,2))*D().hp;   // numbers get tougher over time
+ e.hp*=(1+g.t/300)*(1+Math.pow(Math.max(0,g.t-150)/240,2))*D().hp;   // numbers get tougher over time
  if(e.v>=10&&e.v%10===0){
   e.ab=Object.keys(ABIL).map(Number).filter(d=>e.v%d===0);
   // Balance: 2, 5 and 10 are on EVERY multiple of 10, so they are weak. Rarer divisors are stronger.
@@ -424,7 +424,7 @@ function touchDmg(v){return 5*Math.pow(v,.75)}   // contact damage grows with th
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
-function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C)*Math.pow(1.12,Math.max(0,lv-4)))}   // from level 4 on, each level costs 12% more than the last
+function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C)*Math.pow(1.12,Math.max(0,lv-6)))}   // from level 6 on, each level costs 12% more than the last
 const NEED_A=8,NEED_B=6,NEED_C=.35;   // cheaper levels, because numbers take more hits now
 const HPK=.85;   // overall number toughness (tuned with tools/bottest.ps1)
 function baseHp(v){return v<=3?[0,36,72,96][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
@@ -716,7 +716,7 @@ function update(dt){
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
  g.spawn-=dt;
- if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/80);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
+ if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/100);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
   // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
   for(const b of g.bullets){
    if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const tr=Math.min(6,4*b.home)*dt,na=cur+Math.max(-tr,Math.min(tr,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}

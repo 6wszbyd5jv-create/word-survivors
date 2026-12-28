@@ -73,3 +73,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Every run is logged (TLOG in index.html): snapshots every 15s (time, level, health, kills, enemies, biggest number, xp, gems left behind, damage per second per weapon), every Ready (words, each weapon's x/power/boosts, player stats), level-up picks, damage taken by source, total damage per weapon, last hits before death.
 - Runs of 20s+ auto-download to Downloads as wordsurv-run-YYYYMMDD-HHMMSS.json. End screen: Save log (L). Last 20 runs also kept in localStorage 'wordsurv_logs'.
 - To tune: read the newest files in C:\Users\noahm\Downloads.
+
+## 2026-12-28 From playtest log (FIX start, Hard)
+- Died 2:36 at level 4, 301 numbers on screen (cap 300), 38k enemy health vs ~115 flame dps. Swamped by count, slow xp.
+- Flame CAL .6 -> .85. Spawn groups grow every 100s (was 80). Health over time 1+t/300 (was t/220). Level cost growth 12% starts at level 6 (was 4).
