@@ -18,7 +18,7 @@ let W,H,DPR=1;function fit(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerW
 // ---------- Letters. Every letter has a WEAPON (when it starts a word) and a BOOST (when it is inside a word). ----------
 // w = weapon name, wd = what it does, b = boost name, bd = what the boost does (per letter, times that letter's x number)
 const LETTERS={
- A:{c:'#ff5a4a',w:'Arc',wd:'a sweeping slash the way you move',b:'Aggregate',bd:'+15% gem pull'},
+ A:{c:'#ff5a4a',w:'Arc',wd:'a slash wave the way you move; it grows wider and weaker as it flies',b:'Aggregate',bd:'+15% gem pull'},
  B:{c:'#ff9a3c',w:'Bomb',wd:'lobs a bomb that blasts an area',b:'Bounce',bd:'+0.25 bounces per shot'},
  C:{c:'#ff4fb0',w:'Comet',wd:'a slow fireball that bursts into sparks',b:'Cold',bd:'hits slow numbers +1.5%'},
  D:{c:'#5a8cff',w:'Disc',wd:'a spinning disc that flies out and comes back',b:'Damage',bd:'+8% damage'},
@@ -58,7 +58,7 @@ const BOOST={
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 let CUR=null;   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:9.496,B:0.304,C:0.566,D:0.286,E:0.234,F:.6,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:3.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.6,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -84,9 +84,8 @@ function faceTarget(x,y,R){const fa=Math.atan2(g.faceY??0,g.faceX??1);let best=n
 function lead(t,s0){if(!t.sp)return t;const a=Math.atan2(g.y-t.y,g.x-t.x),d=Math.min(Math.hypot(g.x-t.x,g.y-t.y)*.8,t.sp*s0);return {x:t.x+Math.cos(a)*d,y:t.y+Math.sin(a)*d}}
 function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
 const WPN={
- A:{cd:1.4,face:1,rng:.3,fn:(l,x,y,t)=>{const a0=aimAt(x,y,t),R=115*(1+CUR.range)*(1+CUR.wide);   // Arc: a sweeping slash in front of you
-  for(const e of g.enemies){if(e.hp<=0)continue;const ex=e.x-x,ey=e.y-y,d=Math.hypot(ex,ey);if(d-er(e)>R)continue;let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<1.05)hurtEnemy(e,wd(2.2,l),CUR)}
-  g.fx.push({arc:1,x,y,a:a0,r:R,t:.2,max:.2})}},
+ A:{cd:1.4,face:1,rng:.9,fn:(l,x,y,t)=>{const a0=aimAt(x,y,t),w0=16*(1+CUR.wide);   // Arc: a slash wave that flies out, grows wider, and hits softer as it grows
+  g.arcs.push({x,y,a:a0,d:0,max:480*(1+CUR.range),w0,w:w0,dmg:wd(2.2,l),wb:CUR,hit:new Set()})}},
  E:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.echoes.push({x:t.x,y:t.y,n:3,t:0,r:60,dmg:wd(1.5,l),wb:CUR})},   // Echo: a ring that pulses 3 times
  I:{cd:1.3,proj:1,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i+=2)shot(x,y,a+i*.07,{sp:430,life:1,r:4,len:2.4,col:'#9fe8ff',k:'icicle',slowHit:.3,dmg:wd(1.4,l)})}},   // Ice
  B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*.56*(l.pw||1)})},
@@ -169,7 +168,7 @@ function endRun(st){
 
 function reset(){
  paused=false;
- g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
+ g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],arcs:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
   xp:0,xpTotal:0,bossKills:0,endless:true,run:{words:0,longestW:'',longestLen:0,bestW:'',bestS:0,bigKill:0},lastScore:0,need:needFor(1),level:1,t:0,cd:0,spawn:0,enemies:[],bullets:[],gems:[],fx:[],parts:[],bombs:[],trail:[],hurt:0,kills:0,
   zapT:0,shieldT:0,shieldUp:true,orbA:0,bombT:1,whipT:1,whipSide:1,trailT:0,heroDef:''};
  recompute(true);
@@ -742,6 +741,11 @@ function update(dt){
      for(const e of g.enemies)if(e.hp>0&&(e.oh||0)<=0&&Math.hypot(e.x-o.px,e.y-o.py)<er(e)+14*(1+B.wide)){hurtEnemy(e,wd(2,l),B);e.oh=.25}
      if(k>=1){l.yo=null;l.t1=1}}}}
   CUR=null;
+  for(const q of g.arcs){q.d+=380*dt;q.w=q.w0+q.d*.32;   // the arc gets wider as it flies, and its hits get weaker by the same amount
+   const ca=Math.cos(q.a),sa=Math.sin(q.a),px=q.x+ca*q.d,py=q.y+sa*q.d,dm=q.dmg*q.w0/q.w;
+   for(const e of g.enemies){if(e.hp<=0||q.hit.has(e))continue;const ex=e.x-px,ey=e.y-py,along=ex*ca+ey*sa,side=-ex*sa+ey*ca;
+    if(Math.abs(along)<14+er(e)&&Math.abs(side)<q.w+er(e)*.6){q.hit.add(e);hurtEnemy(e,dm,q.wb);g.fx.push({x:e.x,y:e.y-8,t:.3,txt:dm>=10?Math.round(dm):dm.toFixed(1),dmg:1})}}}
+  g.arcs=g.arcs.filter(q=>q.d<q.max);
   for(const q of g.echoes){q.t-=dt;if(q.t<=0&&q.n>0){blast(q.x,q.y,q.r,q.dmg,'#ffd34a',q.wb);q.n--;q.t=.35}}   // Echo pulses
   g.echoes=g.echoes.filter(q=>q.n>0);
   for(const z of g.zones){z.t-=dt;if(z.grow)z.r+=z.grow*dt;
@@ -842,7 +846,11 @@ function drawEmitters(cx,cy){
    for(let i=-1;i<=1;i++){ctx.beginPath();ctx.arc(i*9,2,2,0,6.283);ctx.fillStyle=Math.sin(g.t*10+i)>0?'#ffd34a':'#ff6a4a';ctx.fill()}ctx.restore();ctx.lineWidth=1}
   if(l.ch==='Y'&&l.yo&&l.yo.px!==undefined){const px=cx+(l.yo.px-g.x),py=cy+(l.yo.py-g.y);ctx.strokeStyle='#3a2a10';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px,py);ctx.stroke();ctx.save();ctx.translate(px,py);ctx.rotate(g.t*18);ctx.beginPath();ctx.arc(0,0,11,0,6.283);ctx.fillStyle='#a0ff60';ctx.fill();ctx.strokeStyle='#2a1a08';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.arc(0,0,5,0,6.283);ctx.fillStyle='#e8ffd0';ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(11,0);ctx.stroke();ctx.restore()}
   else if(l.ch==='N'){const R=l.nr||CELL*2.2;ctx.fillStyle='#ff8a2a1a';ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();ring(x,y,R+Math.sin(g.t*6)*3,'#ffa040',1.5,.6)}}
- for(const w of g.waves)ring(cx+(w.x-g.x),cy+(w.y-g.y),w.r,'#5a5a66',4,Math.max(.1,1-w.r/w.R))}
+ for(const w of g.waves)ring(cx+(w.x-g.x),cy+(w.y-g.y),w.r,'#5a5a66',4,Math.max(.1,1-w.r/w.R))
+ for(const q of g.arcs){const ca=Math.cos(q.a),sa=Math.sin(q.a),px=cx+(q.x-g.x)+ca*q.d,py=cy+(q.y-g.y)+sa*q.d,k=q.w0/q.w;   // a crescent: thick when small, thin and faded when wide
+  ctx.save();ctx.translate(px,py);ctx.rotate(q.a);ctx.globalAlpha=Math.min(1,.35+k)*Math.min(1,(q.max-q.d)/80);ctx.lineCap='round';
+  const bw=Math.max(3,12*k);ctx.beginPath();ctx.moveTo(-q.w*.35,-q.w);ctx.quadraticCurveTo(q.w*.55,0,-q.w*.35,q.w);
+  ctx.strokeStyle='#3a1a10';ctx.lineWidth=bw+5;ctx.stroke();ctx.strokeStyle='#ff6a4a';ctx.lineWidth=bw;ctx.stroke();ctx.strokeStyle='#ffe0d0';ctx.lineWidth=Math.max(1,bw*.3);ctx.stroke();ctx.restore()}}
 // a tiny picture of the crossword (top-left of the screen)
 function miniSize(b,cs){const bb=bBounds(b);return {w:(bb.x1-bb.x0+1)*cs,h:(bb.y1-bb.y0+1)*cs,bb}}
 function drawMini(b,x,y,cs,F){const m=miniSize(b,cs),bb=m.bb;
