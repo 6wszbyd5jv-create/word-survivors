@@ -82,3 +82,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Died 3:03 at level 7. AXE (Arc) did 30k of 56k damage, ~650 dps vs ~100 for others: it hits every number in a crowd. Arc grows slower (0.2 per unit, was 0.32), CAL 3.6 -> 2.6.
 - 295 numbers on screen at 2:45; 250 gems left (cap). Deaths from 10-99 touches (64-76 each).
 - No barrel for O U N W G H E Q X Y (NOBARREL). Zap now strikes the number its barrel points at. Laser and Zap now use their word's boosts (they ignored them before).
+
+## 2026-12-28 Log 3 (FAT start, Hard)
+- Died 4:57 at level 13, 3 bosses. Arc ARM did 130k of ~290k damage (2,400 dps late), Flame FACETS 64k. Wave, Missile, Gas, Disc did little.
+- Arc: each hit makes the wave 15% weaker. Flame: numbers in front shield ones behind (15% less per number back). Buffs: D .286->.4, M .672->1, W .236->.35.
+- Death came 20s after ARM was taken out of the crossword.

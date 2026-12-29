@@ -59,7 +59,7 @@ const BOOST={
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 const NOBARREL='OUNWGHEQXY';   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:2.6,B:0.304,C:0.566,D:0.286,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:0.672,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.236,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:2.6,B:0.304,C:0.566,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -759,7 +759,8 @@ function update(dt){
    else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.38*(1+B.wide);
     if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);l.aim=a0;const mx=lx+Math.cos(a0)*MUZZLE,my=ly+Math.sin(a0)*MUZZLE;   // flames come out of the barrel tip
      for(let i=0;i<6;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(mx,my,Math.cos(a)*v,Math.sin(a)*v,(len-MUZZLE)/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4);g.parts[g.parts.length-1].hold=1}   // flame bits fly the full range
-     for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)*.5<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)hurtEnemy(e,5*l.f*s.dmg*l.pw*dt,B,1)}}}}
+     const inF=[];for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)*.5<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)inF.push({e,d})}}
+     inF.sort((p,q)=>p.d-q.d);inF.forEach((o,i)=>hurtEnemy(o.e,5*l.f*s.dmg*l.pw*dt*Math.pow(.85,i),B,1))}}   // numbers in front shield the ones behind: each one back takes 15% less
    else if(l.ch==='N'){const R=CELL*2.2*rm*(1+B.wide);l.nr=R;for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<R)hurtEnemy(e,4*l.f*s.dmg*l.pw*dt,B,1)}
    else if(l.ch==='O'){const n=1+Math.floor(B.multi);l.orbs=[];   // Orbit: orbs go around the whole word on an oval
     const wx=l.bx-l.ax,wy=l.by-l.ay,wl=Math.hypot(wx,wy),ux=wl?wx/wl:1,uy=wl?wy/wl:0,ocx=g.x+(l.ax+l.bx)/2,ocy=g.y+(l.ay+l.by)/2;
@@ -777,7 +778,7 @@ function update(dt){
   for(const q of g.arcs){q.d+=380*dt;q.w=q.w0+q.d*.2;   // the arc gets wider as it flies, and its hits get weaker by the same amount
    const ca=Math.cos(q.a),sa=Math.sin(q.a),px=q.x+ca*q.d,py=q.y+sa*q.d,dm=q.dmg*q.w0/q.w;
    for(const e of g.enemies){if(e.hp<=0||q.hit.has(e))continue;const ex=e.x-px,ey=e.y-py,along=ex*ca+ey*sa,side=-ex*sa+ey*ca;
-    if(Math.abs(along)<14+er(e)&&Math.abs(side)<q.w+er(e)*.6){q.hit.add(e);hurtEnemy(e,dm,q.wb);g.fx.push({x:e.x,y:e.y-8,t:.3,txt:dm>=10?Math.round(dm):dm.toFixed(1),dmg:1})}}}
+    if(Math.abs(along)<14+er(e)&&Math.abs(side)<q.w+er(e)*.6){q.hit.add(e);hurtEnemy(e,dm,q.wb);q.dmg*=.85;g.fx.push({x:e.x,y:e.y-8,t:.3,txt:dm>=10?Math.round(dm):dm.toFixed(1),dmg:1})}}}
   g.arcs=g.arcs.filter(q=>q.d<q.max);
   for(const q of g.echoes){q.t-=dt;if(q.t<=0&&q.n>0){blast(q.x,q.y,q.r,q.dmg,'#ffd34a',q.wb);q.n--;q.t=.35}}   // Echo pulses
   g.echoes=g.echoes.filter(q=>q.n>0);
