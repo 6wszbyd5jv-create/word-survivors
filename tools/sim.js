@@ -99,6 +99,41 @@ function runSim(word,diffN,maxT,seed,dt,H){
  return {word:word,seed:seed,wouldDie:dieT===null?null:Math.round(dieT),level:g.level,kills:g.kills,bosses:g.bossKills,words:g.words.slice(),firstLevels:lvT.slice(0,6),gaps:gaps,mins:mins,dealt:dealt,ev:EV,hurt:TLOG?Object.fromEntries(Object.entries(TLOG.hurt).map(function(e){return [e[0],Math.round(e[1])]})):{}}}
 `;
 
+// ---------- letter lab:  node tools/sim.js --lab [--rounds 4] [--write] [--secs 120] [--level 1] ----------
+// Each letter alone (letter + E + A), cannot die, no level-ups, same seeds and dodging for all.
+// Measures health destroyed. --rounds N tunes each letter's CAL so power follows its Scrabble points
+// (power target = .75 + .12 x points). --write saves the tuned CAL into index.html.
+if (process.argv.includes('--lab')) {
+  const LAB = String.raw`
+  function labRun(ch,seed,secs,lvl){Math.random=mulberry32(seed);mode='free';diff=1;reset();
+   g.pool=[{ch:ch,lvl:1},{ch:'E',lvl:1},{ch:'A',lvl:1}];g.board={'0,0':0,'1,0':1,'2,0':2};g.starter=false;g.level=lvl;recompute(true);state='play';
+   tlogDownload=function(){};tlogSend=function(){};var kh=0,_k=kill;kill=function(e){kh+=e.max||0;_k(e)};var st={dx:0,dy:0,t:0};
+   for(var i=0;i<secs*20;i++){g.need=1e12;g.hp=s.maxHp;st.t-=.05;if(st.t<=0){botSteer(st);st.t=.15}g.x+=st.dx*s.speed*.05;g.y+=st.dy*s.speed*.05;__tick(50);update(.05);if(state!=='play')state='play'}
+   kill=_k;return kh}`;
+  const c = loadGame(); vm.runInContext(LAB, c);
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), secs = +arg('secs', 120), lvl = +arg('level', 1), seeds = +arg('lseeds', 3), rounds = +arg('rounds', 0);
+  const PTS = vm.runInContext('PTS', c), CAL = vm.runInContext('CAL', c);
+  const target = ch => .75 + .12 * PTS[ch];
+  const measure = () => { const out = {}; for (const ch of letters) { let s = 0; for (let k = 0; k < seeds; k++) s += vm.runInContext(`labRun('${ch}',${9000 + k},${secs},${lvl})`, c); out[ch] = s / seeds; } return out; };
+  const corr = m => { const xs = letters.map(target), ys = letters.map(ch => Math.log(Math.max(1, m[ch]))); const mx = xs.reduce((a, b) => a + b) / 26, my = ys.reduce((a, b) => a + b) / 26; let sxy = 0, sxx = 0, syy = 0; xs.forEach((x, i) => { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) ** 2; syy += (ys[i] - my) ** 2; }); return sxy / Math.sqrt(sxx * syy); };
+  const spread = m => { const r = letters.map(ch => m[ch] / target(ch)), med = r.slice().sort((a, b) => a - b)[13]; return Math.max(...r.map(x => Math.max(x / med, med / x))); };
+  let m = measure();
+  console.log(`round 0: match to points ${corr(m).toFixed(2)}, worst letter is x${spread(m).toFixed(2)} off`);
+  for (let r = 1; r <= rounds; r++) {
+    const ratio = letters.map(ch => m[ch] / target(ch)).sort((a, b) => a - b)[13];   // median power per target point
+    for (const ch of letters) { const want = ratio * target(ch), have = Math.max(1, m[ch]); CAL[ch] = Math.min(15, Math.max(.02, (CAL[ch] || 1) * Math.pow(want / have, .75))); }
+    m = measure();
+    console.log(`round ${r}: match to points ${corr(m).toFixed(2)}, worst letter is x${spread(m).toFixed(2)} off`);
+  }
+  for (const ch of letters.slice().sort((a, b) => m[b] - m[a])) console.log(`  ${ch} ${String(PTS[ch]).padStart(2)}pt  ${String(Math.round(m[ch])).padStart(6)} health destroyed  (x${(m[ch] / target(ch) / (letters.map(q => m[q] / target(q)).sort((a, b) => a - b)[13])).toFixed(2)} of target)  CAL ${(+CAL[ch]).toFixed(3)}`);
+  if (process.argv.includes('--write')) {
+    const file = path.join(root, 'index.html'); let html = fs.readFileSync(file, 'utf8');
+    const txt = letters.map(ch => ch + ':' + (+CAL[ch]).toFixed(3)).join(',');
+    html = html.replace(/const CAL=\{[^}]*\};/, 'const CAL={' + txt + '};'); fs.writeFileSync(file, html); console.log('CAL written to index.html');
+  }
+  return;
+}
+
 // ---------- run (several Node processes side by side with --par N) ----------
 const t0 = Date.now();
 const results = [];

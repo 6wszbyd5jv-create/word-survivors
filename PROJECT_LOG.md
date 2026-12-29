@@ -117,3 +117,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Boss: after a hit it bounces back 150, is stunned 1.5s and waits 4s before hitting again (was 70 back, 1.5s).
 - Touch damage 5 x v^0.6 (was v^0.75): 9=19, 50=52, 100=79, 1000=315. Toughness ramp bulk() now reaches x2 at 3:00 (was 1:30).
 - Hard pressure per minute: before 0.08 0.40 1.60 1.32 4.34; after 0.17 0.22 1.08 1.84 2.58 (steady climb). Median would-die 2:22 -> 2:34. Normal: 0.08 0.24 0.54 then 3.24 at minute 4 (2nd boss + 100-999 numbers).
+
+## 2026-12-29 All letters balanced, smoother guns
+- Node letter lab: node tools/sim.js --lab --lseeds 4 --rounds 2 --write (about 30s per round). Bot stays close to numbers (KEEP 110), like a player. Result level 1: match to Scrabble points 0.93, every letter within x1.18 of its target. Level 8 check: within x1.52.
+- Guns: keep one target until it dies or escapes (facing guns re-check every 0.6s); slide target softened, glide at most 160/s; barrel turns with easing, at most 5 rad/s; straight shots (ACDIJKLMPRS) fire along the barrel and wait until it points within 0.3 rad. Flame uses the barrel angle.
+- tools/smooth.js measures gun motion: 0 barrel jumps over 20 degrees per frame (was 585 of 7,197 frames at 20 fps).

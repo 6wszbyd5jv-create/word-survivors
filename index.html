@@ -57,9 +57,9 @@ const BOOST={
  U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.03}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
-const NOBARREL='OUNWGHEQXY';   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
+const NOBARREL='OUNWGHEQXY';const STRAIGHT='ACDIJKLMPRS';   // STRAIGHT: shots fly the way the barrel points   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:2.6,B:0.304,C:0.7,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.16,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:4.489,B:0.438,C:0.698,D:0.209,E:0.179,F:0.150,G:0.137,H:0.483,I:1.175,J:1.751,K:2.187,L:2.734,M:0.974,N:3.441,O:11.167,P:3.420,Q:3.168,R:0.499,S:2.688,T:0.141,U:2.739,V:0.090,W:0.682,X:1.315,Y:1.233,Z:1.580};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -751,22 +751,28 @@ function update(dt){
   const cm=s.rate/2;   // weapons get a bit faster as you level up
   g.orbA+=dt*3;
   for(const l of g.weps){
-   {const sx0=l.bx-l.ax,sy0=l.by-l.ay,L2=sx0*sx0+sy0*sy0;   // slide along the word toward the closest number (or the way you face)
-    const cx0=g.x+(l.ax+l.bx)/2,cy0=g.y+(l.ay+l.by)/2,tg=nearestTo(cx0,cy0,s.range*1.3);
-    const tx=tg?tg.x:cx0+(g.faceX??1)*300,ty=tg?tg.y:cy0+(g.faceY??0)*300;
+   {const sx0=l.bx-l.ax,sy0=l.by-l.ay,L2=sx0*sx0+sy0*sy0,len=Math.sqrt(L2)||1;   // the gun: picks a target, slides along its word and turns smoothly
+    const sp0=WPN[l.ch],faceW=(sp0&&sp0.face)||l.ch==='F',R0=s.range*1.3*(1+l.b.range),px=g.x+l.dx,py=g.y+l.dy;
+    // keep the same target until it dies or gets away, so the gun does not flick between numbers
+    if(!l.tg||l.tg.hp<=0||Math.hypot(l.tg.x-px,l.tg.y-py)>R0*1.15||(faceW&&(l.tgT=(l.tgT||0)-dt)<=0)){l.tg=faceW?faceTarget(px,py,R0):nearestTo(px,py,R0);if(l.tg&&!l.tg.hp)l.tg=null;l.tgT=.6}
+    const tg=l.tg,tx=tg?tg.x:px+(g.faceX??1)*300,ty=tg?tg.y:py+(g.faceY??0)*300;
     let want=.5;if(L2>1)want=Math.max(0,Math.min(1,((tx-g.x-l.ax)*sx0+(ty-g.y-l.ay)*sy0)/L2));
-    const len=Math.sqrt(L2)||1,step=220*dt/len;l.u+=Math.max(-step,Math.min(step,want-l.u));
+    l.uw=(l.uw??want)+(want-(l.uw??want))*Math.min(1,3*dt);   // soften where it wants to go...
+    const du=(l.uw-l.u)*Math.min(1,4*dt),cap=160*dt/len;l.u+=Math.max(-cap,Math.min(cap,du));   // ...then glide there, never faster than 160 a second
     l.dx=l.ax+sx0*l.u;l.dy=l.ay+sy0*l.u;
-    const sp0=WPN[l.ch],faceW=(sp0&&sp0.face)||l.ch==='F',ft0=faceW?faceTarget(g.x+l.dx,g.y+l.dy,s.range*1.3):null;   // facing weapons point the barrel the way they will shoot
-    const ta=faceW?Math.atan2(ft0.y-(g.y+l.dy),ft0.x-(g.x+l.dx)):Math.atan2(ty-(g.y+l.dy),tx-(g.x+l.dx));let da=ta-l.aim;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;l.aim+=da*Math.min(1,10*dt)}
+    const ta=Math.atan2(ty-(g.y+l.dy),tx-(g.x+l.dx));let da=ta-l.aim;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;
+    const turn=Math.sign(da)*Math.min(Math.abs(da),Math.min(5,Math.max(1.2,Math.abs(da)*5))*dt);l.aim+=turn;l.aimErr=Math.abs(da-turn)}   // eases toward the target, never faster than 5 radians (about 290 degrees) a second
    const lx=g.x+l.dx,ly=g.y+l.dy,w=WPN[l.ch],B=l.b,rm=1+B.range,spd=dt*cm/(1-B.cd);CUR=B;
-   if(w){l.t1-=spd;if(l.t1<=0){const R=(w.rng||1)*s.range*rm;let tg=nearestTo(lx,ly,R);if(tg&&w.face)tg=faceTarget(lx,ly,R);
+   if(w){l.t1-=spd;if(l.t1<=0){const R=(w.rng||1)*s.range*rm;let tg=l.tg&&Math.hypot(l.tg.x-lx,l.tg.y-ly)<R?l.tg:null;
+     if(!tg&&!STRAIGHT.includes(l.ch)){tg=nearestTo(lx,ly,R);if(tg&&w.face)tg=faceTarget(lx,ly,R)}
+     if(tg&&STRAIGHT.includes(l.ch)&&l.aimErr>.3){tg=null}   // straight shots wait until the barrel points at the target
      if(tg){const n0={bu:g.bullets.length,zo:g.zones.length,mi:g.mines.length,bo:g.bombs.length,wa:g.waves.length};
-      let fx=lx,fy=ly;if(!NOBARREL.includes(l.ch)){const ang=aimAt(lx,ly,tg);l.aim=ang;fx=lx+Math.cos(ang)*MUZZLE;fy=ly+Math.sin(ang)*MUZZLE}   // aimed shots leave from the tip of the barrel
+      let fx=lx,fy=ly;if(!NOBARREL.includes(l.ch)){fx=lx+Math.cos(l.aim)*MUZZLE;fy=ly+Math.sin(l.aim)*MUZZLE;   // shots leave the barrel tip...
+       if(STRAIGHT.includes(l.ch)){const d=Math.hypot(tg.x-fx,tg.y-fy);tg={x:fx+Math.cos(l.aim)*d,y:fy+Math.sin(l.aim)*d,hp:tg.hp,sp:tg.sp}}}   // ...and fly exactly the way the barrel points
       w.fn(l,fx,fy,tg);for(let m=Math.floor(B.multi+Math.random());m>0;m--)w.fn(l,fx,fy,{x:tg.x+(Math.random()-.5)*70,y:tg.y+(Math.random()-.5)*70});   // Multi: extra copies
       applyBoosts(B,n0);l.t1=w.cd}else l.t1=.15}}
    else if(l.ch==='F'){const len=(150+20*l.f)*rm,tg=nearestTo(lx,ly,len*1.3),wide=.38*(1+B.wide);
-    if(tg){const ft=faceTarget(lx,ly,len*1.3),a0=Math.atan2(ft.y-ly,ft.x-lx);l.aim=a0;const mx=lx+Math.cos(a0)*MUZZLE,my=ly+Math.sin(a0)*MUZZLE;   // flames come out of the barrel tip
+    if(tg){const a0=l.aim,mx=lx+Math.cos(a0)*MUZZLE,my=ly+Math.sin(a0)*MUZZLE;   // flames come out of the barrel tip, the way the barrel points
      for(let i=0;i<6;i++){const a=a0+(Math.random()-.5)*wide*1.6,v=400+Math.random()*180;part(mx,my,Math.cos(a)*v,Math.sin(a)*v,(len-MUZZLE)/v,['#e03a10','#ff7a1a','#ffb020'][Math.floor(Math.random()*3)],3+Math.random()*4);g.parts[g.parts.length-1].hold=1}   // flame bits fly the full range
      const inF=[];for(const e of g.enemies){const ex=e.x-lx,ey=e.y-ly,d=Math.hypot(ex,ey);if(d-er(e)*.5<len){let da=Math.abs(Math.atan2(ey,ex)-a0);if(da>Math.PI)da=6.283-da;if(da<wide)inF.push({e,d})}}
      inF.sort((p,q)=>p.d-q.d);inF.forEach((o,i)=>hurtEnemy(o.e,5*l.f*s.dmg*l.pw*dt*Math.pow(.85,i),B,1))}}   // numbers in front shield the ones behind: each one back takes 15% less
