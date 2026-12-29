@@ -59,7 +59,7 @@ const BOOST={
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 const NOBARREL='OUNWGHEQXY';   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:2.6,B:0.304,C:0.7,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:2.6,B:0.304,C:0.7,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.16,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -78,7 +78,7 @@ function blast(x,y,r,dmg,col,wb){if(wb)r*=1+wb.wide;g.fx.push({ring:1,x,y,t:.35,
  for(let i=0;i<12;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(x,y,Math.cos(a)*v,Math.sin(a)*v,.4,col,3)}
  for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+er(e)*.4)hurtEnemy(e,dmg,wb)}
 function bulletBoom(b){if(b.done)return;b.done=1;b.life=0;blast(b.x,b.y,b.boom,b.dmg,b.col,b.wb);
- if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{sp:300,life:.35,r:3,len:1.2,col:'#ff6ab0',k:'pellet',dmg:b.spark})}
+ if(b.spark)for(let i=0;i<3;i++)shot(b.x,b.y,Math.random()*6.283,{wb:b.wb,sp:300,life:.35,r:3,len:1.2,col:'#ff6ab0',k:'pellet',dmg:b.spark})}
 // facing weapons aim at the closest number in front of you (within 70 degrees), or straight ahead
 function faceTarget(x,y,R){const fa=Math.atan2(g.faceY??0,g.faceX??1);let best=null,bd=R;for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-x,e.y-y);if(d>=bd)continue;let da=Math.abs(Math.atan2(e.y-y,e.x-x)-fa);if(da>Math.PI)da=6.283-da;if(da<1.22){bd=d;best=e}}return best||{x:x+Math.cos(fa)*200,y:y+Math.sin(fa)*200}}
 // where a number will be after s seconds (it walks toward you), so lobbed bombs land on it
@@ -801,12 +801,12 @@ function update(dt){
   g.mines=g.mines.filter(m=>m.t>0&&!m.done);
  for(const w of g.waves){w.r+=260*dt;
   for(const e of g.enemies){if(e.hp<=0||w.hit.has(e))continue;const d=Math.hypot(e.x-w.x,e.y-w.y);
-   if(Math.abs(d-w.r)<18){w.hit.add(e);hurtEnemy(e,3*w.f*s.dmg,w.wb);if(!(e.ab&&e.ab.includes(8))&&d>0){e.x+=(e.x-w.x)/d*45;e.y+=(e.y-w.y)/d*45}}}}
+   if(Math.abs(d-w.r)<18){w.hit.add(e);hurtEnemy(e,3*w.f*s.dmg,w.wb);w.f*=.9;if(!(e.ab&&e.ab.includes(8))&&d>0){e.x+=(e.x-w.x)/d*45;e.y+=(e.y-w.y)/d*45}}}}
  g.waves=g.waves.filter(w=>w.r<w.R);
  for(const b of g.bombs){b.t-=dt;const k=Math.max(0,b.t/.5);
   if(!b.fly){b.fly=true;b.sx=b.x;b.sy=b.y}
   b.x=b.tx+(b.sx-b.tx)*k;b.y=b.ty+(b.sy-b.ty)*k;
-  if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty},b.zone));for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
+  if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty,wb:b.wb},b.zone));for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
    else if(b.t<=0){b.done=true;g.fx.push({ring:1,x:b.tx,y:b.ty,t:.35,max:.35,r:62,col:'#ff9a3c'});
    for(let i=0;i<14;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.4,'#ffb040',3)}
    const br=62*(1+(b.wb?b.wb.wide:0));for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<br)hurtEnemy(e,5*(b.f||1)*s.dmg,b.wb)}}

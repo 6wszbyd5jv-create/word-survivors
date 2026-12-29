@@ -100,3 +100,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Log 4 (CAM, Hard, old pacing): died 1:53 at level 4. Comet start dps 20-35, slow level 1. Comet CAL .566 -> .7.
 
 - Sheet is live: LOG_URL set 2026-12-28. Read runs: Invoke-WebRequest '<LOG_URL>?n=20'. A test row (tester kiro-test, build setup-test) is in the sheet; it can be deleted.
+
+## 2026-12-28 Logs 5-6
+- WAX run (old tab, Hard): best yet, 6:24, level 16, 4 bosses. Wave WRIST did 181k (4,248 dps late). Wave now loses 10% per number hit.
+- TAN run (sheet, Normal): level 1 took 90s; all Toxic damage showed as 'other' because toxic puddles dropped their word boosts. Fixed (puddles and comet sparks keep boosts). Toxic CAL .14 -> .16.
