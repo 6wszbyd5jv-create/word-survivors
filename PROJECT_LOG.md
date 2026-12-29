@@ -111,3 +111,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - The bot cannot die. It keeps a pretend health bar and reports when it WOULD have died, plus per minute: damage in, healing, kills, numbers alive. Summary: median would-die time and pressure per minute (damage / (max health + healing); 1.0 = a full bar).
 - Speed: 6 games x 7 minutes in about 58s (3 at a time). Game speedups that also help the real game: cached hit size er(), numeric grid keys, max 14 neighbors in the spread-apart step.
 - First result (Hard): would die 2:04-2:47 for all six starters. Pressure ~0.1-0.4 in minutes 1-2, jumps to 1.6-2.2 in minute 3 (first boss at 2:10 + numbers reach x2 bulk at 1:30). Bot kills fewer numbers in minute 1 than you did (6-33 vs 15-52), so it plays a bit worse than you early.
+
+## 2026-12-28 Minute-3 wall softened (tested with tools/sim.js)
+- Cause found with --trace: the first boss pinned the bot and hit every 1.5s (8 hits = 360 damage), plus 10-99 touches.
+- Boss: after a hit it bounces back 150, is stunned 1.5s and waits 4s before hitting again (was 70 back, 1.5s).
+- Touch damage 5 x v^0.6 (was v^0.75): 9=19, 50=52, 100=79, 1000=315. Toughness ramp bulk() now reaches x2 at 3:00 (was 1:30).
+- Hard pressure per minute: before 0.08 0.40 1.60 1.32 4.34; after 0.17 0.22 1.08 1.84 2.58 (steady climb). Median would-die 2:22 -> 2:34. Normal: 0.08 0.24 0.54 then 3.24 at minute 4 (2nd boss + 100-999 numbers).

@@ -78,7 +78,7 @@ function runSim(word,diffN,maxT,seed,dt,H){
  Math.random=mulberry32(seed);mode='free';diff=diffN;reset();startL=word.split('');confirmStart();
  tlogDownload=function(){};tlogSend=function(){};
  var st={dx:0,dy:0,t:0},V=s.maxHp,dieT=null,minHp=V,mins=[],cur={dmg:0,heal:0,kills:0},lastKills=0,lvT=[],levels=[];
- var _hp=hitPlayer;
+ var _hp=hitPlayer,EV=[],_th=tlogHurt;tlogHurt=function(src,d,tick){if(!tick&&g.t>90&&g.t<180&&EV.length<40)EV.push(Math.round(g.t)+'s '+src+' '+Math.round(d)+' ('+g.enemies.length+' alive, boss '+g.enemies.filter(function(e){return e.boss}).length+')');_th(src,d,tick)};
  var guard=0;
  while(guard++<2e6&&g.t<maxT){
   if(state==='play'){
@@ -96,7 +96,7 @@ function runSim(word,diffN,maxT,seed,dt,H){
   else break}
  var gaps=[];for(var i=1;i<lvT.length;i++)gaps.push(lvT[i]-lvT[i-1]);
  var dealt={};if(TLOG){for(var k in TLOG.dealt)dealt[k]=Math.round(TLOG.dealt[k])}
- return {word:word,seed:seed,wouldDie:dieT===null?null:Math.round(dieT),level:g.level,kills:g.kills,bosses:g.bossKills,words:g.words.slice(),firstLevels:lvT.slice(0,6),gaps:gaps,mins:mins,dealt:dealt}}
+ return {word:word,seed:seed,wouldDie:dieT===null?null:Math.round(dieT),level:g.level,kills:g.kills,bosses:g.bossKills,words:g.words.slice(),firstLevels:lvT.slice(0,6),gaps:gaps,mins:mins,dealt:dealt,ev:EV,hurt:TLOG?Object.fromEntries(Object.entries(TLOG.hurt).map(function(e){return [e[0],Math.round(e[1])]})):{}}}
 `;
 
 // ---------- run (several Node processes side by side with --par N) ----------
@@ -135,6 +135,8 @@ function finish() {
   for (const r of results) {
     console.log(`${r.word} seed${r.seed}: would die ${mm(r.wouldDie)}, level ${r.level}, bosses ${r.bosses}, kills ${r.kills}, first level-ups at ${r.firstLevels.join(',')}s`);
     console.log('   per minute  dmg in / heal / kills / alive: ' + r.mins.map(x => `${x.m}:${x.dmg}/${x.heal}/${x.kills}/${x.alive}`).join('  '));
+    if(process.argv.includes('--trace'))console.log('   hits 1:30-3:00: '+(r.ev||[]).join(' | '));
+    console.log('   hurt by: ' + Object.entries(r.hurt||{}).sort((a, b) => b[1] - a[1]).map(e => e[0] + '=' + e[1]).join(' '));
     console.log('   top damage: ' + Object.entries(r.dealt).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e[0] + '=' + e[1]).join(' '));
   }
   // summary: median would-die time, and per minute the median "pressure" = damage in / (max health + healing)
