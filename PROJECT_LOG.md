@@ -104,3 +104,10 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2026-12-28 Logs 5-6
 - WAX run (old tab, Hard): best yet, 6:24, level 16, 4 bosses. Wave WRIST did 181k (4,248 dps late). Wave now loses 10% per number hit.
 - TAN run (sheet, Normal): level 1 took 90s; all Toxic damage showed as 'other' because toxic puddles dropped their word boosts. Fixed (puddles and comet sparks keep boosts). Toxic CAL .14 -> .16.
+
+## 2026-12-28 Fast pressure test (tools/sim.js)
+- Runs the real game code in Node, no browser. Node: %LOCALAPPDATA%\Programs\node-v24.24.0-win-x64\node.exe
+- Run: node tools/sim.js --words FIX,MIX,FAT,CAM,WAX,TAN --mins 7 --par 3   (options: --diff 0/1/2, --seeds N, --keep 110 --dodge 70, --json)
+- The bot cannot die. It keeps a pretend health bar and reports when it WOULD have died, plus per minute: damage in, healing, kills, numbers alive. Summary: median would-die time and pressure per minute (damage / (max health + healing); 1.0 = a full bar).
+- Speed: 6 games x 7 minutes in about 58s (3 at a time). Game speedups that also help the real game: cached hit size er(), numeric grid keys, max 14 neighbors in the spread-apart step.
+- First result (Hard): would die 2:04-2:47 for all six starters. Pressure ~0.1-0.4 in minutes 1-2, jumps to 1.6-2.2 in minute 3 (first boss at 2:10 + numbers reach x2 bulk at 1:30). Bot kills fewer numbers in minute 1 than you did (6-33 vs 15-52), so it plays a bit worse than you early.
