@@ -963,7 +963,7 @@ function layoutLoose(b,list){
 function parkFree(b){const bb=bBounds(b),y0=bb.y1+3,nb=[[1,0],[-1,0],[0,1],[0,-1]];
  for(let r=0;r<80;r++)for(let c=0;c<12;c++){const x=bb.x0+c*2,y=y0+r*2;if(b[bk(x,y)]===undefined&&!nb.some(d=>b[bk(x+d[0],y+d[1])]!==undefined))return {x,y}}
  return {x:bb.x0,y:y0+200}}
-function openSpell(){wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';bFit();state='spell'}
+function openSpell(){g.prevScore=scoreBoard(g.board);wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';bFit();state='spell'}
 function bAreaH(){return H-78}
 function bPanelW(){return W>=760?Math.min(330,Math.round(W*.3)):0}
 function bAreaW(){return W-bPanelW()}
@@ -1113,7 +1113,10 @@ function drawSpell(){
  // the only button
  const rb=bReady(),has0=!bEmpty(P);
  woodBtn(rb,'Ready',{hot:has0,size:24});
- if(has0){ctx.fillStyle='rgba(60,45,20,.75)';ctx.font=fnt(N?12:15,true);ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Board x'+F.bm.toFixed(2),12,rb.y+rb.h/2)}
+ {const now=has0?scoreBoard(P):0,was=g.prevScore||0,dif=now-was;   // your score now vs before this level-up
+  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=INK;ctx.font=fnt(N?16:22,true);ctx.fillText('Score '+now,12,rb.y+rb.h/2-10);
+  ctx.font=fnt(N?12:15,true);ctx.fillStyle=dif>0?'#2f8a3f':dif<0?'#c03a2a':'rgba(60,45,20,.75)';ctx.fillText('was '+was+'  ('+(dif>0?'+':'')+dif+')',12,rb.y+rb.h/2+12);
+  if(has0){ctx.fillStyle='rgba(60,45,20,.6)';ctx.font=fnt(N?11:13);ctx.fillText('Board x'+F.bm.toFixed(2),12,rb.y-12)}}
  woodBtn(bApart(),'Take apart',{size:N?13:16,dim:bEmpty(wb)});
  if(g.hints>0)woodBtn(bHintR(),'Hint x'+g.hints,{size:N?13:16});
  if(msg){ctx.fillStyle='#8a2a1a';ctx.font=fnt(15,true);ctx.textAlign='center';ctx.textBaseline='middle';fit1c(msg,W/2,rb.y-14,W-20)}}
@@ -1248,7 +1251,7 @@ function drawLevel(){
   const used=new Set(Object.values(g.board)),loose=g.pool.map((t,i)=>i).filter(i=>!used.has(i));
   const top=Lv.trayTop-8,lsz=N?22:26,looseH=loose.length?lsz+22:0,availH=H-12-top-looseH-18;
   ctx.fillStyle='#d9d2bd';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
-  fit1c('Your crossword'+(g.words.length?': '+g.words.join(' + '):''),W/2,top,W-16);
+  fit1c('Your crossword'+(g.words.length?': '+g.words.join(' + '):'')+'   Score '+scoreBoard(g.board),W/2,top,W-16);
   if(!bEmpty(g.board)&&availH>20){const bb=bBounds(g.board),cols=bb.x1-bb.x0+1,rows=bb.y1-bb.y0+1;
    const cs=Math.max(7,Math.min(N?26:32,(W-24)/cols,availH/rows)),F=boardFactors(g.board,SCORE_MODE);
    drawMini(g.board,W/2-cols*cs/2,top+14,cs,F)}
