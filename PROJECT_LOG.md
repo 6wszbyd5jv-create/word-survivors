@@ -98,3 +98,5 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - tools/sheets_logger.gs: Google Apps Script web app. POST = add a run row to the sheet; GET ?n=20 = newest full logs as JSON.
 - index.html LOG_URL: when set, runs are sent there instead of downloaded. Each tester gets a random id (localStorage wordsurv_tester). BUILD tags the game version.
 - Log 4 (CAM, Hard, old pacing): died 1:53 at level 4. Comet start dps 20-35, slow level 1. Comet CAL .566 -> .7.
+
+- Sheet is live: LOG_URL set 2026-12-28. Read runs: Invoke-WebRequest '<LOG_URL>?n=20'. A test row (tester kiro-test, build setup-test) is in the sheet; it can be deleted.

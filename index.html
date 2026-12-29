@@ -453,7 +453,7 @@ function kill(e){
 // Saved in this browser (last 20 runs) and downloaded as a file when a run ends (Downloads folder).
 let TLOG=null;
 // Shared playtest sheet: paste the Google Apps Script web app URL here (see tools/sheets_logger.gs). Empty = do not send.
-const LOG_URL='';
+const LOG_URL='https://script.google.com/macros/s/AKfycbzS0ELm5DOHo2K1XqrJ5DFHmf3kakq2tZCeC6vLIBx96kpqzfOsTP2IW_zPcD_9-qmb/exec';
 const BUILD='2026-12-28b';
 function testerId(){try{let t=localStorage.getItem('wordsurv_tester');if(!t){t='t'+Math.random().toString(36).slice(2,8);localStorage.setItem('wordsurv_tester',t)}return t}catch(e){return 'anon'}}
 function tlogSend(L){if(!LOG_URL)return;try{fetch(LOG_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(L)}).catch(()=>{})}catch(e){}}
