@@ -356,7 +356,7 @@ function spawnEnemy(dd){
  const r=SR();
  if(g.t>30&&r<.15){e.v=Math.min(v,3);e.hp=e.v*1.1;e.sp*=1.8;e.kind='run'}        // fast, weak runners
  else if(g.t>60&&r<.25){e.v=Math.max(v,6);e.hp=baseHp(e.v)*1.2;e.sp*=.65;e.kind='tank'}  // slow, tough tanks
- e.hp*=(1+g.t/300)*(1+Math.pow(Math.max(0,g.t-150)/240,2))*D().hp;   // numbers get tougher over time
+ e.xpm=bulk();e.hp*=e.xpm*(1+g.t/300)*(1+Math.pow(Math.max(0,g.t-150)/240,2))*D().hp;   // numbers get tougher over time
  if(e.v>=10&&e.v%10===0){
   e.ab=Object.keys(ABIL).map(Number).filter(d=>e.v%d===0);
   // Balance: 2, 5 and 10 are on EVERY multiple of 10, so they are weak. Rarer divisors are stronger.
@@ -426,9 +426,11 @@ function touchDmg(v){return 5*Math.pow(v,.75)}   // contact damage grows with th
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
 function needFor(lv){return Math.round((NEED_A+lv*NEED_B+lv*lv*NEED_C)*Math.pow(1.12,Math.max(0,lv-6)))}   // from level 6 on, each level costs 12% more than the last
-const NEED_A=8,NEED_B=6,NEED_C=.35;   // cheaper levels, because numbers take more hits now
+const NEED_A=1,NEED_B=7.5,NEED_C=.5;   // level 1 is quick (9 xp); each level after costs a steady bit more
+// fewer numbers, but each one tougher and worth more xp: grows from x1 at the start to x2 by 1:30
+function bulk(){return 1+Math.min(1,g.t/90)}
 const HPK=.85;   // overall number toughness (tuned with tools/bottest.ps1)
-function baseHp(v){return v<=3?[0,36,72,96][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
+function baseHp(v){return v<=3?[0,30,50,70][v]:HPK*10.3*(v<=9?v:9+Math.pow(v-9,.6))}   // health grows slower than the number
 function kill(e){
  g.kills++;g.run.bigKill=Math.max(g.run.bigKill,e.v);
  sfx('kill',520,.06,'triangle',.03,50);
@@ -443,7 +445,7 @@ function kill(e){
  if(e.boss){for(let i=0;i<5;i++)g.gems.push({x:e.x+(Math.random()-.5)*60,y:e.y+(Math.random()-.5)*60,v:10*s.xpMul,age:0});g.fx.push({x:e.x,y:e.y,t:1,txt:'BOSS DOWN!',good:1});
   g.bossKills++;if(g.bossKills>=BOSS_GOAL&&!g.endless&&state==='play')endRun('win');return}
  if(!e.crash){if(g.gems.length>=250)g.gems.shift();  // at the limit, the oldest gem disappears
-  g.gems.push({x:e.x,y:e.y,v:gemVal(e.v)*s.xpMul,age:0});
+  g.gems.push({x:e.x,y:e.y,v:gemVal(e.v)*(e.xpm||1)*s.xpMul,age:0});
   if(Math.random()<.04)g.gems.push({x:e.x+8,y:e.y+8,v:0,heart:1,age:0});g.fx.push({x:e.x,y:e.y,t:.4,txt:e.v});
   if(s.leech)g.hp=Math.min(s.maxHp,g.hp+s.leech)}
 }
@@ -717,7 +719,7 @@ function update(dt){
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
  g.spawn-=dt;
- if(g.spawn<=0&&g.enemies.length<300){const n=1+Math.floor(g.t/100);for(let i=0;i<n;i++)spawnEnemy();g.spawn=Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
+ if(g.spawn<=0&&g.enemies.length<170){const n=1+Math.floor(g.t/100);for(let i=0;i<n;i++)spawnEnemy();g.spawn=bulk()*Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
   // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
   for(const b of g.bullets){
    if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const tr=Math.min(6,4*b.home)*dt,na=cur+Math.max(-tr,Math.min(tr,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}
@@ -803,6 +805,10 @@ function update(dt){
    const br=62*(1+(b.wb?b.wb.wide:0));for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<br)hurtEnemy(e,5*(b.f||1)*s.dmg,b.wb)}}
  g.bombs=g.bombs.filter(b=>!b.done);
  // numbers chase the middle of your crossword, but they hurt you when they touch ANY letter
+ // numbers push each other apart a little, so they spread out instead of piling into one blob
+ {const cs=60,grid=new Map();for(const e of g.enemies){const k=Math.floor(e.x/cs)+','+Math.floor(e.y/cs);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(e)}
+  for(const e of g.enemies){const gx=Math.floor(e.x/cs),gy=Math.floor(e.y/cs);for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const a=grid.get((gx+ox)+','+(gy+oy));if(!a)continue;
+   for(const o of a){if(o===e)continue;const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||.01,want=(er(e)+er(o))*1.05;if(d<want){const push=(want-d)*.5*Math.min(1,8*dt)*(e.boss?.15:1);e.x+=dx/d*push;e.y+=dy/d*push}}}}}
  for(const e of g.enemies){e.oh-=dt;e.flash=Math.max(0,(e.flash||0)-dt);
   if(e.slowT>0)e.slowT-=dt;if(e.burnT>0){e.burnT-=dt;tlogDeal({src:'burn (Fever boost)'},Math.min(e.burn*dt,Math.max(0,e.hp)));e.hp-=e.burn*dt}if(e.stunT>0)e.stunT-=dt;   // Cold, Fever and Yell
   const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.stunT>0?0:e.sp*(1-s.slow)*(1-(e.slowT>0?e.slowA:0))*abm;e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;
@@ -826,7 +832,8 @@ function update(dt){
   if(dn<20){q.got=1;if(q.heart){g.hp=Math.min(s.maxHp,g.hp+15);g.fx.push({x:g.x,y:g.y-30,t:.5,txt:'+15',good:1});beep(700,.1,'sine',.05)}else{g.xp+=q.v;g.xpTotal+=q.v}}}
  g.gems=g.gems.filter(q=>!q.got);
  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}g.parts=g.parts.filter(p=>p.t>0);
- if(g.xp>=g.need){g.xp-=g.need;g.level++;g.need=Math.round(needFor(g.level)*s.needMul);beep(660,.12,'sine',.06);setTimeout(()=>beep(880,.15,'sine',.06),110);maybePickup();openLevel()}
+ if(g.xp>=g.need){g.xp-=g.need;g.level++;g.need=Math.round(needFor(g.level)*s.needMul);g.xp=Math.min(g.xp,g.need*.5);   // extra xp carries over, but never more than half the next level: no back-to-back level-ups
+ beep(660,.12,'sine',.06);setTimeout(()=>beep(880,.15,'sine',.06),110);maybePickup();openLevel()}
  for(const f of g.fx)f.t-=dt;g.fx=g.fx.filter(f=>f.t>0);
  g.hurt=Math.max(0,g.hurt-dt);g.inv=Math.max(0,(g.inv||0)-dt);
  if(g.hp<=0){g.hp=0;endRun('dead')}

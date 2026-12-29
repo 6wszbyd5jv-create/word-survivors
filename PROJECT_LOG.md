@@ -87,3 +87,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Died 4:57 at level 13, 3 bosses. Arc ARM did 130k of ~290k damage (2,400 dps late), Flame FACETS 64k. Wave, Missile, Gas, Disc did little.
 - Arc: each hit makes the wave 15% weaker. Flame: numbers in front shield ones behind (15% less per number back). Buffs: D .286->.4, M .672->1, W .236->.35.
 - Death came 20s after ARM was taken out of the crossword.
+
+## 2026-12-28 Pacing and spread
+- XP per level: 1 + 7.5 lv + 0.5 lv^2 (lv1=9, lv2=18, lv3=28, lv4=39), x1.12 per level from level 6. Leftover xp capped at half the next level (no back-to-back level-ups).
+- 1s/2s/3s health 30/50/70 (was 36/72/96).
+- Fewer but tougher numbers: bulk() goes x1 -> x2 over the first 90s; it multiplies number health, gem xp and time between spawns. Normal spawns stop at 170 numbers (was 300).
+- Numbers push each other apart (grid separation) so they don't pile into one blob.
