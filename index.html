@@ -552,10 +552,12 @@ function draw(){
  ctx.textAlign='center';ctx.textBaseline='middle';
  
  for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${(e.boss?64:fsz(e.v))*pop}px "Patrick Hand",Georgia`;
-  ctx.fillStyle=e.flash>0?'#111':s.slow?'hsl(195,75%,36%)':`hsl(${355-Math.min(Math.log10(e.v)/3,1)*95},70%,${Math.max(32,42-e.v*.03)}%)`;
+  const hurtK=e.max>0?Math.max(0,Math.min(1,1-e.hp/e.max)):0;   // 0 = full health, 1 = almost dead: the number fades toward the paper color
+  const baseL=s.slow?36:Math.max(32,42-e.v*.03),sat=(s.slow?75:70)*(1-.75*hurtK),lit=baseL+(88-baseL)*hurtK;
+  ctx.fillStyle=e.flash>0?'#111':`hsl(${s.slow?195:355-Math.min(Math.log10(e.v)/3,1)*95},${sat}%,${lit}%)`;
   {const fill=ctx.fillStyle,fz=(e.boss?64:fsz(e.v))*pop,txt=String(e.v);
    ctx.fillStyle='rgba(60,40,10,.16)';ctx.beginPath();ctx.ellipse(sx(e.x)+3,sy(e.y)+fz*.42,fz*.2*txt.length+6,fz*.09,0,0,6.283);ctx.fill();   // ground shadow
-   ctx.lineJoin='round';ctx.lineWidth=2+fz/28;ctx.strokeStyle='rgba(30,20,10,.6)';ctx.strokeText(txt,sx(e.x),sy(e.y));ctx.lineWidth=1;   // pencil outline
+   ctx.lineJoin='round';ctx.lineWidth=2+fz/28;ctx.strokeStyle=`rgba(30,20,10,${.6-.35*hurtK})`;ctx.strokeText(txt,sx(e.x),sy(e.y));ctx.lineWidth=1;   // pencil outline (lighter when hurt)
    ctx.fillStyle=fill}
   ctx.shadowColor=e.v>=30?ctx.fillStyle:'transparent';ctx.shadowBlur=e.v>=30?10:0;ctx.fillText(e.v,sx(e.x),sy(e.y));ctx.shadowBlur=0;
   if(e.ab){ring(sx(e.x),sy(e.y),er(e)+8,'#c08000',2,.9);ctx.font='bold 12px "Patrick Hand",Georgia';ctx.fillStyle='#8a5a00';
