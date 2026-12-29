@@ -93,3 +93,8 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - 1s/2s/3s health 30/50/70 (was 36/72/96).
 - Fewer but tougher numbers: bulk() goes x1 -> x2 over the first 90s; it multiplies number health, gem xp and time between spawns. Normal spawns stop at 170 numbers (was 300).
 - Numbers push each other apart (grid separation) so they don't pile into one blob.
+
+## 2026-12-28 Shared playtest sheet
+- tools/sheets_logger.gs: Google Apps Script web app. POST = add a run row to the sheet; GET ?n=20 = newest full logs as JSON.
+- index.html LOG_URL: when set, runs are sent there instead of downloaded. Each tester gets a random id (localStorage wordsurv_tester). BUILD tags the game version.
+- Log 4 (CAM, Hard, old pacing): died 1:53 at level 4. Comet start dps 20-35, slow level 1. Comet CAL .566 -> .7.

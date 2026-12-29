@@ -59,7 +59,7 @@ const BOOST={
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 const NOBARREL='OUNWGHEQXY';   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:2.6,B:0.304,C:0.566,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:2.6,B:0.304,C:0.7,D:0.4,E:0.234,F:.85,G:0.26,H:0.325,I:1.375,J:1.142,K:3.027,L:1.397,M:1.0,N:3.67,O:10.564,P:2.173,Q:3.284,R:0.367,S:4.056,T:0.14,U:2.917,V:0.082,W:0.35,X:1.183,Y:1.864,Z:1.107};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
@@ -452,8 +452,13 @@ function kill(e){
 // ---------- Playtest log: records each run so the numbers can be tuned from real play ----------
 // Saved in this browser (last 20 runs) and downloaded as a file when a run ends (Downloads folder).
 let TLOG=null;
+// Shared playtest sheet: paste the Google Apps Script web app URL here (see tools/sheets_logger.gs). Empty = do not send.
+const LOG_URL='';
+const BUILD='2026-12-28b';
+function testerId(){try{let t=localStorage.getItem('wordsurv_tester');if(!t){t='t'+Math.random().toString(36).slice(2,8);localStorage.setItem('wordsurv_tester',t)}return t}catch(e){return 'anon'}}
+function tlogSend(L){if(!LOG_URL)return;try{fetch(LOG_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(L)}).catch(()=>{})}catch(e){}}
 function r1(v){return Math.round(v*10)/10}
-function tlogStart(){TLOG={v:1,start:new Date().toISOString(),mode:mode,diff:diff,starter:'',dealt:{},dealtWin:{},hurt:{},hurtN:{},snaps:[],builds:[],picks:[],nextSnap:15}}
+function tlogStart(){TLOG={v:1,build:BUILD,tester:testerId(),start:new Date().toISOString(),mode:mode,diff:diff,starter:'',dealt:{},dealtWin:{},hurt:{},hurtN:{},snaps:[],builds:[],picks:[],nextSnap:15}}
 function tlogDeal(wb,amt){if(!TLOG||!(amt>0))return;const k=wb&&wb.src?wb.src:'other';TLOG.dealt[k]=(TLOG.dealt[k]||0)+amt;TLOG.dealtWin[k]=(TLOG.dealtWin[k]||0)+amt}
 function tlogHurt(src,d,tick){if(!TLOG)return;TLOG.hurt[src]=(TLOG.hurt[src]||0)+d;if(!tick)TLOG.hurtN[src]=(TLOG.hurtN[src]||0)+1}
 function tlogTick(){if(!TLOG||g.t<TLOG.nextSnap)return;const span=g.t-(TLOG.lastSnapT||0);TLOG.lastSnapT=g.t;TLOG.nextSnap+=15;   // every 15 seconds
@@ -469,7 +474,7 @@ function tlogEnd(st){if(!TLOG)return;const c=g.cur||{};
  TLOG.dealtTotal={};for(const k in TLOG.dealt)TLOG.dealtTotal[k]=Math.round(TLOG.dealt[k]);delete TLOG.dealt;delete TLOG.dealtWin;
  for(const k in TLOG.hurt)TLOG.hurt[k]=Math.round(TLOG.hurt[k]);
  try{const all=JSON.parse(localStorage.getItem('wordsurv_logs')||'[]');all.push(TLOG);while(all.length>20)all.shift();localStorage.setItem('wordsurv_logs',JSON.stringify(all))}catch(e){}
- if(g.t>=20)tlogDownload(TLOG);g.logSaved=performance.now()}
+ if(g.t>=20){if(LOG_URL)tlogSend(TLOG);else tlogDownload(TLOG)}g.logSaved=performance.now()}   // sent to the shared sheet, or saved to Downloads if no sheet is set
 function tlogDownload(L){try{const d=new Date(L.start),p=n=>String(n).padStart(2,'0');
  const name='wordsurv-run-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.json';
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(L,null,1)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}}
@@ -1297,7 +1302,7 @@ function drawEnd(){
  if(g.shared&&performance.now()-g.shared<2600){ctx.fillStyle=GOLD;ctx.font=fnt(15,true);ctx.fillText('Copied! Paste it to share.',W/2,Math.min(endBtns()[0].y-14,top+hh+22))}
  else{ctx.fillStyle='#d9d2bd';ctx.font=fnt(N?12:14);ctx.fillText(isDaily()?'Same word for everyone today. Beat your friends!':'Press R to play again, S to share, Tab for records',W/2,Math.min(endBtns()[0].y-14,top+hh+22))}
  const eb=endBtns();['Play again (R)','Share result (S)','All records (Tab)','Save log (L)'].forEach((l,i)=>woodBtn(eb[i],l,{hot:i===1}))
-  if(g.logSaved&&performance.now()-g.logSaved<4000){ctx.fillStyle=GOLD;ctx.font=fnt(14,true);ctx.textAlign='center';ctx.fillText('Playtest log saved to your Downloads folder',W/2,eb[0].y-34)}}
+  if(g.logSaved&&performance.now()-g.logSaved<4000){ctx.fillStyle=GOLD;ctx.font=fnt(14,true);ctx.textAlign='center';ctx.fillText(LOG_URL?'Playtest log sent. Thanks!':'Playtest log saved to your Downloads folder',W/2,eb[0].y-34)}}
 function shareText(){
  const c=g.cur||{},daily=isDaily();
  return (daily?'Word Survivors Daily #'+dayNum()+' ('+dayKey()+')':'Word Survivors')+'\nI lasted '+fmtT(c.t||0)+' | '+(c.bosses||0)+' bosses | level '+(c.level||1)+
