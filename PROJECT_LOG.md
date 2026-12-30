@@ -122,3 +122,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Node letter lab: node tools/sim.js --lab --lseeds 4 --rounds 2 --write (about 30s per round). Bot stays close to numbers (KEEP 110), like a player. Result level 1: match to Scrabble points 0.93, every letter within x1.18 of its target. Level 8 check: within x1.52.
 - Guns: keep one target until it dies or escapes (facing guns re-check every 0.6s); slide target softened, glide at most 160/s; barrel turns with easing, at most 5 rad/s; straight shots (ACDIJKLMPRS) fire along the barrel and wait until it points within 0.3 rad. Flame uses the barrel angle.
 - tools/smooth.js measures gun motion: 0 barrel jumps over 20 degrees per frame (was 585 of 7,197 frames at 20 fps).
+
+## 2026-12-29 Overnight task 1, step 1 (minute-4 jump)
+- Big numbers now grow slower (exp .0185, was .02072) and the number of spawns per wave rises smoothly (1 + t/100, random rounding) instead of jumping at 100s/200s.
+- Normal pressure per minute: before 0.09 0.24 0.93 2.93 4.98 | after 0.18 0.14 1.38 2.37 3.32 3.04 2.93 2.94. Hard after: 0.13 0.16 1.02 1.99 4.43 3.09. Minute 4 is now under 2x minute 3. Minute 2 to 3 is still a big jump (first boss at 2:10). Task 1 left open for that.
