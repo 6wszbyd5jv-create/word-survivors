@@ -157,3 +157,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 6 (level 8 recheck)
 - Level 8 lab now: worst x1.42 (I x0.70; next A x1.35, F x1.31, L x1.30). Almost inside x1.4. Level 1: N x1.73, P x1.56, L x1.47, T x1.43 too strong, but at level 8 they are x1.0 to x1.3. So they gain too little with level. Next: make N, P, L, T grow with level (instead of lowering CAL), then recheck 1, 8, 15. No code change this wake.
+
+## 2026-12-30 Overnight task 2, step 7 (N/P/L/T grow with level)
+- N, P, L, T power now x0.78 at level 1, rising to x1.0 at level 8. Level 1 lab (lower 14 letters seen): N x1.00, T x0.94, L x0.80, S x1.27, none over x1.3. Top of the list (P, F) not seen this wake. Next: recheck levels 1 (full list), 8, 15.
