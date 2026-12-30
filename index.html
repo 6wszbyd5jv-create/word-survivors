@@ -108,7 +108,7 @@ const WPN={
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65*(l.pw||1),hit:new Set()})},
  X:{cd:1.4,proj:1,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
- Z:{cd:1.8,rng:1.2,fn:(l,x,y,t)=>{if(t&&t.hp>0){hurtEnemy(t,wd(2.5*(1+.06*(g.level-1)),l),CUR);g.fx.push({x:t.x,y:t.y,t:.25,bolt:1,fx:x,fy:y})}}}   // lightning from the barrel tip to the number it points at
+ Z:{cd:1.8,rng:1.2,fn:(l,x,y,t)=>{if(t&&t.hp>0){hurtEnemy(t,wd(2.5*(1+.06*(g.level-1)),l),CUR);g.fx.push({x:t.x,y:t.y,t:.25,bolt:1,fx:x,fy:y});let k=Math.floor(g.level/6);for(const e of g.enemies){if(k<=0)break;if(e===t||e.hp<=0||Math.hypot(e.x-t.x,e.y-t.y)>200)continue;k--;hurtEnemy(e,wd(2.5*(1+.06*(g.level-1)),l),CUR);g.fx.push({x:e.x,y:e.y,t:.25,bolt:1,fx:t.x,fy:t.y})}}}}   // lightning from the barrel tip to the number it points at
 };
 const VOWELS='AEIOU';
 const DMG_LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';   // every letter is a weapon when it starts a word

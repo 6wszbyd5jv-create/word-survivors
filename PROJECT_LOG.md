@@ -145,3 +145,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2026-12-30 Overnight task 2, step 2 (E and Z at level 15)
 - E (Echo) ring damage x(1+.08 per level), Z (Zap) bolt x(1+.06 per level). Level 1 unchanged. Level 15: E x0.58 -> x1.29 (fixed). Z x0.48 -> x0.52 only: bolt hits one number and most extra damage is wasted on overkill. Next: let Z fire faster or hit more numbers with level. Worst letter now x1.94 (Z). L/A at x1.37 (level 15), level 8 not rechecked.
 
+
+## 2026-12-30 Overnight task 2, step 3 (Z chains)
+- Z (Zap) bolt now also hits floor(level/6) more numbers within 200. Level 1 unchanged. Level 15 worst letter x1.41 (was x1.94), Z x1.31. Level 8 worst x1.59 (L strong, not fixed yet). Task 2 stays open: next fix L/A at level 8, then recheck level 1.
