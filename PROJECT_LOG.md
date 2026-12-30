@@ -135,3 +135,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-29 Overnight task 1 DONE (step 4)
 - Big-number curve: growth exp .0180, picks lean small (pow 1.2, was .8), touch damage 5 x v^0.55 (was ^0.6). Normal pressure: 0.11 0.38 0.58 1.36 2.97 4.33 2.80 3.90 (steps about 2.2x or less). diff 2: 0.24 0.29 0.74 1.07 2.86 3.35 3.02 3.13 (minute 4 to 5 is 2.7x). Task 1 marked done.
+
+## 2026-12-30 Overnight task 2, step 1 (letters at level 15)
+- Level 15 lab before: worst letter x2.51 off. O (Orbit) x0.40, Z x0.49, E x0.58. Level 8: O x0.51, L x1.59.
+- Cause for O: its orbit oval stayed the same size, so it only hit numbers touching the word (same 1591 damage at level 8 and 15). Oval now grows +5% of a cell per level (max 14 levels). Level 1 unchanged.
+- Level 15 after: O x1.29. Still open: Z and E weak at level 15, L/A strong at level 8.
+- Found: in recompute() the line s.rate*=1+.07*(g.level-1) was swallowed into a comment (since commit ce63f75), so fire rate does not grow with level. Left as is for now; later tuning was done without it.
