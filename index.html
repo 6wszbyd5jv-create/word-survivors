@@ -726,7 +726,7 @@ function update(dt){
  if(s.regen)g.hp=Math.min(s.maxHp,g.hp+s.regen*dt);
  if(!g.shieldUp&&s.shield){g.shieldT-=dt;if(g.shieldT<=0)g.shieldUp=true}
  g.spawn-=dt;
- if(g.spawn<=0&&g.enemies.length<170){const f=1+g.t/100,n=Math.floor(f)+(SR()<f%1?1:0);for(let i=0;i<n;i++)spawnEnemy();g.spawn=bulk()*Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
+ if(g.spawn<=0&&g.enemies.length<170){const f=1.6+g.t/110,n=Math.floor(f)+(SR()<f%1?1:0);for(let i=0;i<n;i++)spawnEnemy();g.spawn=bulk()*Math.max(.2,Math.max(.3,1.15-g.t/330)*(g.t<20?.9:1)/D().rate)}
   // bullets: every weapon shot is a bullet with a few special tricks (homing, boomerang, bounce, blast)
   for(const b of g.bullets){
    if(b.home){const tg=nearestTo(b.x,b.y,420);if(tg){const want=Math.atan2(tg.y-b.y,tg.x-b.x),cur=Math.atan2(b.vy,b.vx),sp=Math.hypot(b.vx,b.vy);let d=want-cur;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;const tr=Math.min(6,4*b.home)*dt,na=cur+Math.max(-tr,Math.min(tr,d));b.vx=Math.cos(na)*sp;b.vy=Math.sin(na)*sp}}

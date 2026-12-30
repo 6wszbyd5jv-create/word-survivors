@@ -126,3 +126,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2026-12-29 Overnight task 1, step 1 (minute-4 jump)
 - Big numbers now grow slower (exp .0185, was .02072) and the number of spawns per wave rises smoothly (1 + t/100, random rounding) instead of jumping at 100s/200s.
 - Normal pressure per minute: before 0.09 0.24 0.93 2.93 4.98 | after 0.18 0.14 1.38 2.37 3.32 3.04 2.93 2.94. Hard after: 0.13 0.16 1.02 1.99 4.43 3.09. Minute 4 is now under 2x minute 3. Minute 2 to 3 is still a big jump (first boss at 2:10). Task 1 left open for that.
+
+## 2026-12-29 Overnight task 1, step 2 (early pressure)
+- Spawns per wave start higher: 1.6 + t/110 (was 1 + t/100). Normal (--diff 1) pressure: 0.22 0.38 0.71 1.57 1.59 4.58 4.29 4.28. diff 2: 0.31 0.57 0.71 2.03 3.08 2.87 4.76 5.53. Minute 2 to 3 jump is gone. Left: Normal minute 5 to 6 (1.59 to 4.58) and diff 2 minute 3 to 4 (0.71 to 2.03). Task 1 stays open.
