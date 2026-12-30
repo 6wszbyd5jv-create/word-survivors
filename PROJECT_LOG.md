@@ -160,3 +160,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 7 (N/P/L/T grow with level)
 - N, P, L, T power now x0.78 at level 1, rising to x1.0 at level 8. Level 1 lab (lower 14 letters seen): N x1.00, T x0.94, L x0.80, S x1.27, none over x1.3. Top of the list (P, F) not seen this wake. Next: recheck levels 1 (full list), 8, 15.
+
+## 2026-12-30 Overnight task 2, step 8 (level 1 trim)
+- Level 1 full list: worst x1.47 (F x1.47, G x1.46, J x1.37). Trimmed CAL F 0.240->0.220, G 0.137->0.128, J 1.751->1.650. Level 1 now worst x1.40, match 0.88. Next: recheck levels 8 and 15.
