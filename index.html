@@ -87,7 +87,7 @@ function aimAt(x,y,t){return Math.atan2(t.y-y,t.x-x)}
 const WPN={
  A:{cd:1.4,face:1,rng:.9,fn:(l,x,y,t)=>{const a0=aimAt(x,y,t),w0=16*(1+CUR.wide);   // Arc: a slash wave that flies out, grows wider, and hits softer as it grows
   g.arcs.push({x,y,a:a0,d:0,max:480*(1+CUR.range),w0,w:w0,dmg:wd(2.2,l),wb:CUR,hit:new Set()})}},
- E:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.echoes.push({x:t.x,y:t.y,n:3,t:0,r:60,dmg:wd(1.5,l),wb:CUR})},   // Echo: a ring that pulses 3 times
+ E:{cd:3,rng:1.1,fn:(l,x,y,t)=>g.echoes.push({x:t.x,y:t.y,n:3,t:0,r:60,dmg:wd(1.5*(1+.08*(g.level-1)),l),wb:CUR})},   // Echo: a ring that pulses 3 times
  I:{cd:1.3,proj:1,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i+=2)shot(x,y,a+i*.07,{sp:430,life:1,r:4,len:2.4,col:'#9fe8ff',k:'icicle',slowHit:.3,dmg:wd(1.4,l)})}},   // Ice
  B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*.56*(l.pw||1)})},
  C:{cd:2.4,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(2.8,l),spark:wd(1,l)})},
@@ -108,7 +108,7 @@ const WPN={
  V:{cd:6,fn:(l,x,y,t)=>g.zones.push({x:t.x,y:t.y,r:100,t:2.6,max:2.6,dps:wd(4,l),pull:130,kind:'vortex'})},
  W:{cd:2.8,rng:1.1,fn:(l,x,y)=>g.waves.push({x,y,r:0,R:130+14*l.f,f:l.f*.65*(l.pw||1),hit:new Set()})},
  X:{cd:1.4,proj:1,rng:.9,fn:(l,x,y)=>{const o=(g.t*.7)%1.57;for(let i=0;i<4;i++)shot(x,y,o+Math.PI/4+i*Math.PI/2,{sp:460,life:.6,pierce:1,r:4,len:1.6,col:'#ff60c0',k:'star',dmg:wd(2,l)})}},
- Z:{cd:1.8,rng:1.2,fn:(l,x,y,t)=>{if(t&&t.hp>0){hurtEnemy(t,wd(2.5,l),CUR);g.fx.push({x:t.x,y:t.y,t:.25,bolt:1,fx:x,fy:y})}}}   // lightning from the barrel tip to the number it points at
+ Z:{cd:1.8,rng:1.2,fn:(l,x,y,t)=>{if(t&&t.hp>0){hurtEnemy(t,wd(2.5*(1+.06*(g.level-1)),l),CUR);g.fx.push({x:t.x,y:t.y,t:.25,bolt:1,fx:x,fy:y})}}}   // lightning from the barrel tip to the number it points at
 };
 const VOWELS='AEIOU';
 const DMG_LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';   // every letter is a weapon when it starts a word
