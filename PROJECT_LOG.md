@@ -154,3 +154,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 5 (F at level 1)
 - F (Flame) CAL 0.150 -> 0.240 (0.33 was too strong, x2.02). Level 1: F x0.40 -> x1.39. Worst letter now x1.73: N x1.73, P x1.56, L x1.47, T x1.43 too strong at level 1. Next: trim N/P/L/T without breaking level 8, then recheck 8 and 15. Task 2 stays open.
+
+## 2026-12-30 Overnight task 2, step 6 (level 8 recheck)
+- Level 8 lab now: worst x1.42 (I x0.70; next A x1.35, F x1.31, L x1.30). Almost inside x1.4. Level 1: N x1.73, P x1.56, L x1.47, T x1.43 too strong, but at level 8 they are x1.0 to x1.3. So they gain too little with level. Next: make N, P, L, T grow with level (instead of lowering CAL), then recheck 1, 8, 15. No code change this wake.
