@@ -148,3 +148,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 3 (Z chains)
 - Z (Zap) bolt now also hits floor(level/6) more numbers within 200. Level 1 unchanged. Level 15 worst letter x1.41 (was x1.94), Z x1.31. Level 8 worst x1.59 (L strong, not fixed yet). Task 2 stays open: next fix L/A at level 8, then recheck level 1.
+
+## 2026-12-30 Overnight task 2, step 4 (L/N/A/P at level 8)
+- CAL lowered: A 4.489->4.1, L 2.734->2.4, N 3.441->3.0, P 3.42->3.2. Level 8 worst x1.59 -> x1.43. Level 1 check: worst x2.49 (F flame x0.40 weak; N x1.80, P x1.62, L x1.52, T x1.48, G x1.43 strong). Level 1 had been within x1.18 on 12-29, so something since then moved it (maybe lab noise). Next: find why F is weak at level 1, retune level 1, recheck 8 and 15. Task 2 stays open.

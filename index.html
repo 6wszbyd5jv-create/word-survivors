@@ -59,7 +59,7 @@ const BOOST={
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 const NOBARREL='OUNWGHEQXY';const STRAIGHT='ACDIJKLMPRS';   // STRAIGHT: shots fly the way the barrel points   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:4.489,B:0.438,C:0.698,D:0.209,E:0.179,F:0.150,G:0.137,H:0.483,I:1.175,J:1.751,K:2.187,L:2.734,M:0.974,N:3.441,O:11.167,P:3.420,Q:3.168,R:0.499,S:2.688,T:0.141,U:2.739,V:0.090,W:0.682,X:1.315,Y:1.233,Z:1.580};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:4.100,B:0.438,C:0.698,D:0.209,E:0.179,F:0.150,G:0.137,H:0.483,I:1.175,J:1.751,K:2.187,L:2.400,M:0.974,N:3.000,O:11.167,P:3.200,Q:3.168,R:0.499,S:2.688,T:0.141,U:2.739,V:0.090,W:0.682,X:1.315,Y:1.233,Z:1.580};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
