@@ -132,3 +132,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-29 Overnight task 1, step 3 (slower big numbers)
 - Biggest-number growth exp .0185 -> .0160, so 100-999 numbers arrive later. Normal pressure: 0.23 0.44 0.59 0.91 2.96 3.12 2.77 3.16 (was 0.22 0.38 0.71 1.57 1.59 4.58). Jump moved to minute 4 to 5 (0.91 to 2.96, about 3.3x; 3rd boss at 4:40 plus 100-999 numbers). Not checked on diff 2/Hard yet. Task 1 stays open.
+
+## 2026-12-29 Overnight task 1 DONE (step 4)
+- Big-number curve: growth exp .0180, picks lean small (pow 1.2, was .8), touch damage 5 x v^0.55 (was ^0.6). Normal pressure: 0.11 0.38 0.58 1.36 2.97 4.33 2.80 3.90 (steps about 2.2x or less). diff 2: 0.24 0.29 0.74 1.07 2.86 3.35 3.02 3.13 (minute 4 to 5 is 2.7x). Task 1 marked done.

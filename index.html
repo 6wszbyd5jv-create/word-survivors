@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Word Survivors</title>
@@ -348,8 +348,8 @@ function spawnEnemy(dd){
  if(!g.swarm||g.t>g.swarm.until){const a1=SR()*6.283;g.swarm={a1,a2:SR()<.5?a1+Math.PI*(.6+SR()*.8):null,until:g.t+14+SR()*10}}
  const sw=g.swarm,a=dd?SR()*6.283:SR()<.7?((sw.a2!=null&&SR()<.5)?sw.a2:sw.a1)+(SR()-.5)*1.1:SR()*6.283,d=dd||Math.hypot(W,H)/2+40;
  // biggest number grows from 2 to 1000 over about 5 minutes (about 7 at 1:00, 24 at 2:00, 290 at 4:00)
- const top=Math.min(1000,Math.round(2*Math.exp(.0160*g.t)*(SR()<.4?1.3:1)));
- let v=Math.min(1000,1+Math.floor(Math.pow(SR(),.8)*top));
+ const top=Math.min(1000,Math.round(2*Math.exp(.0180*g.t)*(SR()<.4?1.3:1)));
+ let v=Math.min(1000,1+Math.floor(Math.pow(SR(),1.2)*top));
  if(v>=10&&SR()<.35)v=Math.round(v/10)*10;   // more round numbers, so you meet the special ones
  if(v>=70&&SR()<.12){const m=SR()<.5?70:90;v=Math.min(1000,Math.max(m,Math.round(v/m)*m))}  // boost rare divisors 7 and 9
  const e={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp:baseHp(v),sp:Math.max(42,68-Math.min(v,50)*.5)+SR()*22,oh:0};
@@ -421,7 +421,7 @@ function legend(){
  for(let i=0;i<it.length;i+=3)ctx.fillText(it.slice(i,i+3).join('     '),W/2,H/2+94+(i/3)*18)}
 function fsz(v){return 18+Math.min(v,9)*3+(v>9?Math.min(30,(v-9)*.4):0)}   // text size: grows, then levels off
 function er(e){return e._r||(e._r=e.boss?46:10+(fsz(e.v)-18)*.6)}   // hit size (cached: it never changes)
-function touchDmg(v){return 5*Math.pow(v,.6)}   // contact damage grows with the number: 1=5, 9=19, 50=52, 100=79, 1000=315
+function touchDmg(v){return 5*Math.pow(v,.55)}   // contact damage grows with the number: 1=5, 9=17, 50=43, 100=63, 1000=225
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
 function gemVal(v){return v<10?1:v<100?2:v<1000?4:8}
