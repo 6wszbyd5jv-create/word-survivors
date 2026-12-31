@@ -173,3 +173,9 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Found: boss health ignores the number shown. First boss (1260) has 65 health, a regular 9 has 195 at that time; every boss has less than a regular 500. ZEST SHUN ME at level 6 kills bosses 1-4 in 1-7s. A Toxic starter (TAN, THE) cannot kill the 65-health first boss in 60s while circling; it hits for 45 every 4s.
 - Before 8f20810 (Dec 28) the boss hit every 1.5s: on 34a7528 the first boss hit FAX/TAN boards 16-30 times.
 - Tried boss health x6 from boss 2 (not committed): fights of 8-25s on the same boards.
+
+## 2026-12-31 Boss types and weapon tweaks (branch boss-test)
+- Bosses take turns: 1st, 4th, 7th... SPLITTER (splits in half when killed, 3 times: 1260 -> 2x630 -> 4x315 -> 8x157; beaten when the last piece dies; pieces hit softer). 2nd, 5th... CHARGER (stops, shows a red path on the ground for 1.3s, then dashes 560 along it). 3rd, 6th... LOBBER (every 3.2s lobs 3 bombs where you are heading; they leave purple puddles that hurt 14 a second for 3.5s).
+- Boss health formula not changed. Boss test (circling bot): ZEST SHUN ME level 6 splitter 1 takes 7-8s, splitter 4 takes 17-23s; charger and lobber still die in 2-16s.
+- Gas is now a poison trail where you walk (patch every 18 px, fades in 3s). Toxic puddles slow numbers 20% and the bomb hits where it lands. Hazard: at 8 mines the oldest goes, so new mines keep landing. Flame +25% at level 1, back to normal by level 8. Arc CAL 4.1 -> 3.5.
+- Letter lab (4 seeds, close bot and kiting bot): G x0.90-1.11, T x0.67-1.21, H x0.77-1.23 (was x0.43 at level 1 kiting). Normal pressure test: median would-die 3:56 (was 3:45).

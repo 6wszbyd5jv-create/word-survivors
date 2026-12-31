@@ -33,19 +33,19 @@ function bossFight(words,lvl,N,diffN,secs,seed,stand){
  var pool=[],board={};words.forEach(function(w,r){w.split('').forEach(function(ch,i){board[i+','+(r*2)]=pool.length;pool.push({ch:ch,lvl:1})})});
  g.pool=pool;g.board=board;g.starter=false;g.level=lvl;recompute(true);state='play';
  g.t=130+75*(N-1)-.01;g.bossN=N-1;g.nextBoss=1e9;g.enemies=[];spawnBoss();var b=g.enemies[g.enemies.length-1];
- var hp0=b.max,hits=0,dmgIn=0,nan=false,_hp=hitPlayer;hitPlayer=function(d,src){var before=g.hp;_hp(d,src);if(g.hp<before){hits++;dmgIn+=before-g.hp}};
+ var hp0=b.max,hits=0,dmgIn=0,nan=false,k0=g.bossKills,_hp=hitPlayer;hitPlayer=function(d,src){var before=g.hp;_hp(d,src);if(g.hp<before)hits++};
  var st={dx:0,dy:0,t:0},dt=.05,t=0,dead=null,minD=1e9;
  for(;t<secs;t+=dt){g.spawn=1e9;g.need=1e12;g.hp=s.maxHp;
   if(!stand){st.t-=dt;if(st.t<=0){st.t=.15;var a=Math.atan2(g.y-b.y,g.x-b.x)+.9,tx=b.x+Math.cos(a)*(220+g.boardR),ty=b.y+Math.sin(a)*(220+g.boardR),dx=tx-g.x,dy=ty-g.y,dd=Math.hypot(dx,dy)||1;st.dx=dx/dd;st.dy=dy/dd}
    g.x+=st.dx*s.speed*dt;g.y+=st.dy*s.speed*dt}
-  __tick(dt*1000);update(dt);if(state!=='play')state='play';
-  if(b.hp!==b.hp)nan=true;minD=Math.min(minD,Math.hypot(b.x-g.x,b.y-g.y));
-  if(g.enemies.indexOf(b)<0){dead=t;break}}
+  __tick(dt*1000);update(dt);if(state!=='play')state='play';dmgIn+=Math.max(0,s.maxHp-g.hp);
+  for(var i=0;i<g.enemies.length;i++){var q=g.enemies[i];if(q.boss&&q.hp!==q.hp)nan=true}minD=Math.min(minD,Math.hypot(b.x-g.x,b.y-g.y));
+  if(g.bossKills>k0||!g.enemies.some(function(q){return q.boss&&(q===b||(b.grp&&q.grp===b.grp))})){dead=t;break}}
  hitPlayer=_hp;
- return {boss:N,v:b.v,hp:Math.round(hp0),left:Math.round(Math.max(0,b.hp)),killedIn:dead==null?null:+dead.toFixed(1),hits:hits,dmgIn:Math.round(dmgIn),maxHp:Math.round(s.maxHp),nan:nan,closest:Math.round(minD),bossKills:g.bossKills}}`;
+ return {boss:N,type:b.type||'',v:b.v,hp:Math.round(hp0),left:Math.round(Math.max(0,b.hp)),killedIn:dead==null?null:+dead.toFixed(1),hits:hits,dmgIn:Math.round(dmgIn),maxHp:Math.round(s.maxHp),nan:nan,closest:Math.round(minD),bossKills:g.bossKills}}`;
 const out=[];
 for(const N of range(OPT.bosses)){const rs=[];for(let sd=0;sd<OPT.seeds;sd++){const c=loadGame();rs.push(vm.runInContext('bossFight('+JSON.stringify(OPT.words)+','+OPT.level+','+N+','+OPT.diff+','+OPT.secs+','+(500+sd)+','+OPT.stand+')',c))}out.push(rs)}
 if(OPT.json){console.log(JSON.stringify(out));return}
 console.log('board '+OPT.words.join(' ')+'  level '+OPT.level+'  diff '+OPT.diff+(OPT.stand?'  (standing still)':'  (circling)'));
 for(const rs of out){const r=rs[0];const k=rs.map(x=>x.killedIn==null?'alive':x.killedIn+'s').join('/');
- console.log('boss '+String(r.boss).padStart(2)+' ('+r.v+') health '+String(r.hp).padStart(7)+'  died after '+k+'  hits on you '+rs.map(x=>x.hits).join('/')+' ('+rs.map(x=>x.dmgIn).join('/')+' dmg of '+r.maxHp+')'+(rs.some(x=>x.nan)?'  NaN HEALTH!':'')+(rs.some(x=>x.left>0)?'  left '+rs.map(x=>x.left).join('/'):''))}
+ console.log('boss '+String(r.boss).padStart(2)+' ('+r.v+(r.type?' '+r.type:'')+') health '+String(r.hp).padStart(7)+'  died after '+k+'  hits on you '+rs.map(x=>x.hits).join('/')+'  damage taken '+rs.map(x=>x.dmgIn).join('/')+' (max health '+r.maxHp+')'+(rs.some(x=>x.nan)?'  NaN HEALTH!':'')+(rs.some(x=>x.left>0)?'  left '+rs.map(x=>x.left).join('/'):''))}

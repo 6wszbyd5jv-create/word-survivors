@@ -24,7 +24,7 @@ const LETTERS={
  D:{c:'#5a8cff',w:'Disc',wd:'a spinning disc that flies out and comes back',b:'Damage',bd:'+8% damage'},
  E:{c:'#ffd34a',w:'Echo',wd:'a ring that pulses 3 times on a number',b:'Endurance',bd:'+5 max health'},
  F:{c:'#ff7a1a',w:'Flame',wd:'breathes fire the way you move',b:'Fever',bd:'hits burn for +3 damage a second'},
- G:{c:'#f4d03f',w:'Gas',wd:'leaves a poison cloud that grows',b:'Greed',bd:'+5% xp from gems'},
+ G:{c:'#f4d03f',w:'Gas',wd:'leaves a poison trail behind you that fades',b:'Greed',bd:'+5% xp from gems'},
  H:{c:'#e0b020',w:'Hazard',wd:'drops big mines behind you',b:'Homing',bd:'shots curve toward numbers +10%'},
  I:{c:'#6fe6ff',w:'Ice',wd:'icicles that slow numbers',b:'Immediately',bd:'-1.5% time between shots'},
  J:{c:'#ffffff',w:'Javelin',wd:'a long spear the way you move, pierces all',b:'Jet',bd:'+10% shot speed and reach'},
@@ -59,9 +59,11 @@ const BOOST={
 // ---------- Weapons: every WORD is a weapon. Its first letter picks the weapon; it fires from the middle of the word ----------
 const NOBARREL='OUNWGHEQXY';const STRAIGHT='ACDIJKLMPRS';   // STRAIGHT: shots fly the way the barrel points   // these do not shoot one way (orbits, rings, clouds, mines, all-around patterns): no gun barrel
 let CUR=null;const MUZZLE=32;   // barrel length: aimed shots and flames start at its tip   // the boosts of the word that is firing right now (shots, blasts and puddles remember it)
-const CAL={A:4.100,B:0.438,C:0.698,D:0.209,E:0.179,F:0.200,G:0.128,H:0.483,I:1.175,J:1.650,K:2.187,L:2.400,M:0.974,N:3.000,O:11.167,P:3.200,Q:3.168,R:0.499,S:2.688,T:0.141,U:2.739,V:0.090,W:0.682,X:1.315,Y:1.233,Z:1.580};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
+const CAL={A:3.500,B:0.438,C:0.698,D:0.209,E:0.179,F:0.200,G:0.128,H:0.483,I:1.175,J:1.650,K:2.187,L:2.400,M:0.974,N:3.000,O:11.167,P:3.200,Q:3.168,R:0.499,S:2.688,T:0.141,U:2.739,V:0.090,W:0.682,X:1.315,Y:1.233,Z:1.580};   // per-weapon tuning, set by tools/calibrate.ps1 so that power follows Scrabble points
 function letterPow(ch){return (.75+.12*PTS[ch])*(CAL[ch]||1)}   // 1 point = x0.87 ... 10 points = x1.95
 function wd(m,l){return m*l.f*s.dmg*(l.pw||1)}
+const GAS_STEP=18,GAS_R=28,GAS_T=3,GAS_K=3.2;   // Gas trail: distance between patches, patch size, seconds it lasts, damage
+const TOX_SLOW=.2,TOX_HIT=.5;   // Toxic: puddles slow numbers inside them; the bomb also hits where it lands (x the puddle's damage a second)
 function shot(x,y,a,o){const sp=o.sp;g.bullets.push(Object.assign({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,pierce:0,hit:new Set(),col:'#e0a000',r:4,len:1,mul:1,dmg:s.dmg,wb:CUR},o))}
 // after a word fires, give its new shots, puddles, mines, bombs and waves that word's boosts
 function applyBoosts(b,n0){const W1=1+b.wide;
@@ -92,8 +94,8 @@ const WPN={
  B:{cd:2.4,rng:1.3,fn:(l,x,y,t)=>g.bombs.push({x,y,tx:t.x,ty:t.y,t:.5,f:l.f*.56*(l.pw||1)})},
  C:{cd:2.4,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:200,life:2,r:11,len:.4,col:'#ff4fb0',boom:52,k:'comet',dmg:wd(2.8,l),spark:wd(1,l)})},
  D:{cd:2.2,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:280,life:1.6,turn:.8,pierce:99,r:11,len:.3,k:'disc',col:'#8ab0ff',dmg:wd(2,l),nodecay:1,kb:2})},
- G:{cd:4,rng:.7,fn:(l,x,y)=>g.zones.push({x,y,r:45,grow:14,t:4.5,max:4.5,dps:wd(4,l),kind:'gas'})},
- H:{cd:2.4,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)return;g.mines.push({x,y,t:16,arm:.6,dmg:wd(3.5,l),R:92})}},
+ G:{cd:.2,rng:9,fn:(l,x,y)=>{if(l.gl&&Math.hypot(x-l.gl.x,y-l.gl.y)<GAS_STEP)return;l.gl={x,y};g.zones.push({x,y,r:GAS_R,t:GAS_T,max:GAS_T,dps:wd(GAS_K,l),kind:'gas'})}},   // Gas: a poison trail where you walk (a new patch every few steps), fading after a few seconds
+ H:{cd:2.4,rng:.8,fn:(l,x,y,t)=>{if(g.mines.length>=8)g.mines.shift();g.mines.push({x,y,t:16,arm:.6,dmg:wd(3.5,l),R:92})}},
  J:{cd:1.6,face:1,proj:1,fn:(l,x,y,t)=>shot(x,y,aimAt(x,y,t),{sp:720,life:.62,pierce:99,r:5,len:3.2,col:'#ffffff',k:'spear',dmg:wd(3.5,l),nodecay:1,kb:6})},
  K:{cd:1.1,face:1,proj:1,rng:.9,fn:(l,x,y,t)=>{const a=aimAt(x,y,t);for(let i=-1;i<=1;i++)shot(x,y,a+i*.12,{sp:540,life:.7,r:3,len:2.2,col:'#c8b8a0',k:'knife',dmg:wd(1.2,l)})}},
  L:{cd:2,face:1,rng:1.4,fn:(l,x,y,t)=>{const a=aimAt(x,y,t),len=520,dx=Math.cos(a),dy=Math.sin(a);
@@ -169,7 +171,7 @@ function endRun(st){
 
 function reset(){
  paused=false;
- g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],arcs:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
+ g={x:0,y:0,hp:100,pool:[],sel:[],board:{},lets:[],waves:[],zones:[],mines:[],weps:[],echoes:[],arcs:[],boardR:30,boardHalfH:20,bm:1,nConn:0,nWords:0,vert:[],vertObj:new Set(),perfect:false,starter:true,nextBoss:130,eshots:[],paths:[],ebombs:[],epools:[],rerolls:1,hints:1,pickups:[],cuts:[],words:[],newBest:false,best:null,
   xp:0,xpTotal:0,bossKills:0,endless:true,run:{words:0,longestW:'',longestLen:0,bestW:'',bestS:0,bigKill:0},lastScore:0,need:needFor(1),level:1,t:0,cd:0,spawn:0,enemies:[],bullets:[],gems:[],fx:[],parts:[],bombs:[],trail:[],hurt:0,kills:0,
   zapT:0,shieldT:0,shieldUp:true,orbA:0,bombT:1,whipT:1,whipSide:1,trailT:0,heroDef:''};
  tlogStart();recompute(true);
@@ -375,9 +377,50 @@ function spawnBoss(){
  const hp=(g.bossN===1?.35:.6)*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
  b.ab=Object.keys(ABIL).map(Number).filter(dv=>v%dv===0&&![5,9,10,20].includes(dv));   // bosses skip regen, poison, summons and enrage
  if(b.ab.includes(2))b.sp*=1.12;
+ b.type=BOSS_TYPES[(g.bossN-1)%BOSS_TYPES.length];b.grp=g.bossN;b.gen=0;b.dashCd=3;b.lobCd=2.5;   // each boss has its own way to fight (see bossTick)
+ if(b.type==='dash')b.ab=b.ab.filter(d=>d!==7);   // the dasher has its own dash
  g.enemies.push(b);
- g.fx.push({x:g.x,y:g.y-60,t:1.2,txt:'BOSS '+v+'!',bad:1});beep(90,.5,'sawtooth',.07);
+ g.fx.push({x:g.x,y:g.y-60,t:1.6,txt:'BOSS '+v+': '+BOSS_NAMES[b.type]+'!',bad:1});beep(90,.5,'sawtooth',.07);
 }
+// ---------- boss types ----------
+// split: when killed it splits into two halves (1260 -> two 630s -> four 315s -> eight 157s). The boss counts as beaten when the last piece dies.
+// dash:  stops, shows the path it will dash on the ground, then charges along it. Step off the red path.
+// lob:   lobs bombs that land where you are going and leave a purple puddle that hurts you. Keep moving.
+const BOSS_TYPES=['split','dash','lob'],BOSS_NAMES={split:'SPLITTER',dash:'CHARGER',lob:'LOBBER'},SPLIT_GENS=3;
+function bossTouchDmg(e){return (30+15*(g.bossN||1))*Math.pow(.6,e.gen||0)}
+function splitBoss(e){for(let i=0;i<2;i++){const a=Math.random()*6.283,c={x:e.x+Math.cos(a)*40,y:e.y+Math.sin(a)*40,v:Math.max(1,Math.floor(e.v/2)),hp:e.max*.5,max:e.max*.5,sp:e.sp*1.12,oh:0,cd:1,boss:1,type:'split',grp:e.grp,gen:(e.gen||0)+1,ab:[]};g.enemies.push(c)}
+ g.fx.push({x:e.x,y:e.y,t:.8,txt:'SPLIT!',bad:1});beep(160,.2,'square',.05)}
+// returns true when the boss moved itself this frame (dashing or winding up)
+function bossTick(e,dt){
+ const dl=Math.hypot(e.x-g.x,e.y-g.y);
+ if(e.type==='dash'){
+  if(e.tele>0){e.tele-=dt;if(e.tele<=0)e.dashLeft=DASH_LEN;return true}   // wind-up: stands still while its path shows on the ground
+  if(e.dashLeft>0){const st=Math.min(e.dashLeft,DASH_SPEED*dt);e.x+=e.ddx*st;e.y+=e.ddy*st;e.dashLeft-=st;if(e.dashLeft<=0)e.dashCd=DASH_CD;return true}
+  e.dashCd-=dt;
+  if(e.dashCd<=0&&!(e.stunT>0)&&dl<520){const a=Math.atan2(g.y-e.y,g.x-e.x);e.ddx=Math.cos(a);e.ddy=Math.sin(a);e.tele=DASH_TELE;
+   g.paths.push({x0:e.x,y0:e.y,x1:e.x+e.ddx*DASH_LEN,y1:e.y+e.ddy*DASH_LEN,w:er(e)*2,t:DASH_TELE+DASH_LEN/DASH_SPEED+1,max:DASH_TELE+DASH_LEN/DASH_SPEED+1});beep(120,.3,'sawtooth',.05);return true}
+  return false}
+ if(e.type==='lob'){e.lobCd-=dt;
+  if(e.lobCd<=0&&dl<700){e.lobCd=LOB_CD;const lead=60+Math.random()*40;   // aims where you are heading
+   for(let i=0;i<LOB_N;i++){const ox=i?(Math.random()-.5)*180:0,oy=i?(Math.random()-.5)*180:0;
+    g.ebombs.push({x0:e.x,y0:e.y,x:e.x,y:e.y,tx:g.x+(g.faceX??0)*lead+ox,ty:g.y+(g.faceY??0)*lead+oy,t:LOB_FLY,max:LOB_FLY})}}
+  return false}
+ return false}
+const DASH_TELE=1.3,DASH_LEN=560,DASH_SPEED=950,DASH_CD=4.5;   // charger: wind-up seconds, path length, dash speed, seconds between dashes
+const LOB_CD=3.2,LOB_N=3,LOB_FLY=1.1,POOL_R=58,POOL_T=3.5,POOL_DPS=14;   // lobber: seconds between volleys, bombs per volley, flight time, puddle size, how long it lasts, damage a second
+function bossHazards(dt){
+ for(const p of g.paths)p.t-=dt;g.paths=g.paths.filter(p=>p.t>0);
+ for(const b of g.ebombs){b.t-=dt;const k=1-Math.max(0,b.t)/b.max;b.x=b.x0+(b.tx-b.x0)*k;b.y=b.y0+(b.ty-b.y0)*k;
+  if(b.t<=0){b.done=1;g.epools.push({x:b.tx,y:b.ty,r:POOL_R,t:POOL_T,max:POOL_T})}}
+ g.ebombs=g.ebombs.filter(b=>!b.done);
+ for(const q of g.epools){q.t-=dt;if(nearLetterDist(q.x,q.y)<q.r){const d=POOL_DPS*(1-s.armor)*dt;g.hp-=d;tlogHurt('boss puddle',d,1);g.hurt=Math.max(g.hurt,.05)}}
+ g.epools=g.epools.filter(q=>q.t>0)}
+function drawBossHazards(sx,sy){
+ for(const p of g.paths){const k=Math.min(1,p.t/.5);ctx.save();ctx.globalAlpha=.28*k;ctx.strokeStyle='#e02020';ctx.lineCap='round';ctx.lineWidth=p.w;ctx.beginPath();ctx.moveTo(sx(p.x0),sy(p.y0));ctx.lineTo(sx(p.x1),sy(p.y1));ctx.stroke();
+  ctx.globalAlpha=.8*k;ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(sx(p.x0),sy(p.y0));ctx.lineTo(sx(p.x1),sy(p.y1));ctx.stroke();ctx.restore()}
+ for(const q of g.epools){const k=Math.min(1,q.t*2);ctx.save();ctx.globalAlpha=(.25+.1*Math.sin(g.t*7))*k;ctx.fillStyle='#a040c0';ctx.beginPath();ctx.arc(sx(q.x),sy(q.y),q.r,0,6.283);ctx.fill();ctx.globalAlpha=.7*k;ctx.strokeStyle='#7a2090';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+ for(const b of g.ebombs){const k=1-b.t/b.max;ctx.save();ctx.globalAlpha=.7;ctx.strokeStyle='#a040c0';ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.beginPath();ctx.arc(sx(b.tx),sy(b.ty),POOL_R*(.4+.6*k),0,6.283);ctx.stroke();ctx.restore();   // where it will land
+  const h=Math.sin(k*Math.PI)*60;ctx.beginPath();ctx.arc(sx(b.x),sy(b.y)-h,9,0,6.283);ctx.fillStyle='#7a2090';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke()}}
 // wb = the boosts of the word that made this hit. tick = a little bit of damage every frame (flames, rings, puddles)
 function hurtEnemy(e,amt,wb,tick){
  if(e.ab&&e.ab.includes(3))amt*=.75;
@@ -420,7 +463,7 @@ function legend(){
  const it=Object.keys(ABIL).map(d=>d+' '+ABIL[d].s+' '+ABIL[d].n);ctx.fillStyle='#bcd';
  for(let i=0;i<it.length;i+=3)ctx.fillText(it.slice(i,i+3).join('     '),W/2,H/2+94+(i/3)*18)}
 function fsz(v){return 18+Math.min(v,9)*3+(v>9?Math.min(30,(v-9)*.4):0)}   // text size: grows, then levels off
-function er(e){return e._r||(e._r=e.boss?46:10+(fsz(e.v)-18)*.6)}   // hit size (cached: it never changes)
+function er(e){return e._r||(e._r=e.boss?46-8*(e.gen||0):10+(fsz(e.v)-18)*.6)}   // hit size (cached: it never changes)
 function touchDmg(v){return 5*Math.pow(v,.55)}   // contact damage grows with the number: 1=5, 9=17, 50=43, 100=63, 1000=225
 // Pacing like Vampire Survivors: gems come in a few small tiers (it does not grow with the number),
 // and each level needs a bit MORE xp than the last, in a steady line.
@@ -442,6 +485,8 @@ function kill(e){
   if(e.ab.includes(4))for(let i=0;i<2;i++)g.enemies.push(child(e.x,e.y,Math.min(60,Math.max(1,Math.floor(e.v/10)))));
   if(e.ab.includes(25)){g.fx.push({ring:1,x:e.x,y:e.y,t:.35,max:.35,r:110,col:'#f55'});if(nearLetterDist(e.x,e.y)<110)hitPlayer(25,'25-power blast')}
  }
+ if(e.boss&&e.type==='split'&&(e.gen||0)<SPLIT_GENS&&!e.crash){splitBoss(e);return}
+ if(e.boss&&e.grp&&g.enemies.some(o=>o!==e&&o.grp===e.grp&&!o.done)){g.gems.push({x:e.x,y:e.y,v:4*s.xpMul,age:0});g.fx.push({x:e.x,y:e.y,t:.4,txt:e.v});return}   // a piece of a split boss: the boss is beaten when the last piece dies
  if(e.boss){for(let i=0;i<5;i++)g.gems.push({x:e.x+(Math.random()-.5)*60,y:e.y+(Math.random()-.5)*60,v:10*s.xpMul,age:0});g.fx.push({x:e.x,y:e.y,t:1,txt:'BOSS DOWN!',good:1});
   g.bossKills++;if(g.bossKills>=BOSS_GOAL&&!g.endless&&state==='play')endRun('win');return}
  if(!e.crash){if(g.gems.length>=250)g.gems.shift();  // at the limit, the oldest gem disappears
@@ -546,6 +591,7 @@ function draw(){
    if(z.kind==='toxic'){for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(sx(z.x)+Math.cos(i*2.4+g.t)*z.r*.55,sy(z.y)+Math.sin(i*3.1+g.t*1.3)*z.r*.5,3+i%3,0,6.283);ctx.stroke()}}
    if(z.kind==='vortex'){for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(sx(z.x),sy(z.y),z.r*(.3+.2*i),g.t*5+i*2,g.t*5+i*2+2.4);ctx.stroke()}}ctx.restore()}
   for(const m of g.mines){const mx=sx(m.x),my=sy(m.y);ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(mx,my,58,0,6.283);ctx.fillStyle='#f0c020';ctx.fill();ctx.globalAlpha=1;ctx.beginPath();ctx.arc(mx,my,18,0,6.283);ctx.fillStyle='#3a3a40';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle='#f0c020';ctx.lineWidth=3;ctx.beginPath();ctx.arc(mx,my,12,0,6.283);ctx.stroke();ctx.restore();ctx.fillStyle=m.arm>0?'#aa9':(Math.sin(g.t*8)>0?'#ff3030':'#802020');ctx.beginPath();ctx.arc(mx,my,5,0,6.283);ctx.fill();ctx.lineWidth=1}
+  drawBossHazards(sx,sy);
   for(const b of g.bullets)drawBullet(b,sx,sy);
  ctx.lineWidth=1;
  for(const b of g.bombs){const bx=sx(b.x),by=sy(b.y);ctx.beginPath();ctx.arc(bx,by,9,0,6.283);ctx.fillStyle=b.zone?'#2a8a2a':'#3a3a44';ctx.fill();ctx.strokeStyle='#1a1008';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(bx-3,by-3,3,0,6.283);ctx.fillStyle='#ffffff55';ctx.fill();ctx.beginPath();ctx.arc(bx+6,by-9,Math.random()*2+2,0,6.283);ctx.fillStyle=Math.random()<.5?'#ff7a1a':'#ffd34a';ctx.fill();ctx.lineWidth=1}
@@ -553,11 +599,11 @@ function draw(){
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
  
- for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${(e.boss?64:fsz(e.v))*pop}px "Patrick Hand",Georgia`;
+ for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${(e.boss?64-10*(e.gen||0):fsz(e.v))*pop}px "Patrick Hand",Georgia`;
   const hurtK=e.max>0?Math.max(0,Math.min(1,1-e.hp/e.max)):0;   // 0 = full health, 1 = almost dead: the number fades toward the paper color
   const baseL=s.slow?36:Math.max(32,42-e.v*.03),sat=(s.slow?75:70)*(1-.75*hurtK),lit=baseL+(88-baseL)*hurtK;
   ctx.fillStyle=e.flash>0?'#111':`hsl(${s.slow?195:355-Math.min(Math.log10(e.v)/3,1)*95},${sat}%,${lit}%)`;
-  {const fill=ctx.fillStyle,fz=(e.boss?64:fsz(e.v))*pop,txt=String(e.v);
+  {const fill=ctx.fillStyle,fz=(e.boss?64-10*(e.gen||0):fsz(e.v))*pop,txt=String(e.v);
    ctx.fillStyle='rgba(60,40,10,.16)';ctx.beginPath();ctx.ellipse(sx(e.x)+3,sy(e.y)+fz*.42,fz*.2*txt.length+6,fz*.09,0,0,6.283);ctx.fill();   // ground shadow
    ctx.lineJoin='round';ctx.lineWidth=2+fz/28;ctx.strokeStyle=`rgba(30,20,10,${.6-.35*hurtK})`;ctx.strokeText(txt,sx(e.x),sy(e.y));ctx.lineWidth=1;   // pencil outline (lighter when hurt)
    ctx.fillStyle=fill}
@@ -569,7 +615,7 @@ function draw(){
   if(e.kind==='tank')ring(sx(e.x),sy(e.y),er(e)+4,'#666',4,.8);
   if(e.boss){ring(sx(e.x),sy(e.y),er(e)+6+Math.sin(T*8)*3,'#f33',3,.9);
    const bw2=90;ctx.fillStyle='#000a';ctx.fillRect(sx(e.x)-bw2/2,sy(e.y)-er(e)-18,bw2,6);ctx.fillStyle='#f55';ctx.fillRect(sx(e.x)-bw2/2,sy(e.y)-er(e)-18,bw2*Math.max(0,e.hp)/e.max,6)}}
- for(const e of g.enemies){if(!e.boss)continue;const dx=e.x-g.x,dy=e.y-g.y;   // arrow pointing to an off-screen boss
+ for(const e of g.enemies){if(!e.boss||e.gen>1)continue;const dx=e.x-g.x,dy=e.y-g.y;   // arrow pointing to an off-screen boss
   if(Math.abs(dx)>cx-10||Math.abs(dy)>cy-10){const k=Math.min((cx-30)/Math.abs(dx||1),(cy-60)/Math.abs(dy||1)),a=Math.atan2(dy,dx);
    ctx.save();ctx.translate(cx+dx*k,cy+dy*k);ctx.rotate(a);ctx.fillStyle='#d02020';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore()}}
  for(const p of g.pickups){const dx=p.x-g.x,dy=p.y-g.y;   // small gold arrows to pickups that are off-screen
@@ -687,7 +733,7 @@ function recompute(first){
   // the weapon slides along a line from the first letter to the last letter of its word
   const pa=pos[bk(w.cells[0].x,w.cells[0].y)],pb=pos[bk(w.cells[w.cells.length-1].x,w.cells[w.cells.length-1].y)];
   const prev=old.find(o=>o.word===w.w&&o.ch===ch);
-  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
+  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(ch==='F'?1.25-.25*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
  // boosts that help the player, from every word
  s.magnet*=1+(gl.magnet||0);s.maxHp+=gl.maxHp||0;s.xpMul+=gl.xp||0;s.regen+=gl.regen||0;
  s.speed*=Math.min(1.8,1+(gl.speed||0));s.thorns=gl.thorns||0;s.shield=gl.shield||0;
@@ -716,7 +762,7 @@ function nearestTo(x,y,maxD){let best=null,bd=maxD;for(const e of g.enemies){if(
 
 function update(dt){
  g.t+=dt;tlogTick();
- if(g.t>=g.nextBoss&&g.enemies.filter(e=>e.boss).length<3){g.nextBoss+=75;spawnBoss()}
+ if(g.t>=g.nextBoss&&g.enemies.filter(e=>e.boss&&!e.gen).length<3){g.nextBoss+=75;spawnBoss()}
  let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),
      dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(touch){dx=touch.x-touch.sx;dy=touch.y-touch.sy;const m=Math.hypot(dx,dy);if(m>8){const k=Math.min(1,m/40);dx=dx/m*k;dy=dy/m*k}else dx=dy=0}
@@ -801,7 +847,7 @@ function update(dt){
   g.echoes=g.echoes.filter(q=>q.n>0);
   for(const z of g.zones){z.t-=dt;if(z.grow)z.r+=z.grow*dt;
    for(const e of g.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-z.x,e.y-z.y);
-    if(d<z.r){if(z.dps)hurtEnemy(e,z.dps*dt,z.wb,1);if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
+    if(d<z.r){if(z.dps)hurtEnemy(e,z.dps*dt,z.wb,1);if(z.kind==='toxic'){e.slowA=Math.max(e.slowT>0?e.slowA||0:0,TOX_SLOW);e.slowT=Math.max(e.slowT||0,.3)}if(z.pull&&d>6&&!(e.ab&&e.ab.includes(8))){e.x+=(z.x-e.x)/d*z.pull*dt;e.y+=(z.y-e.y)/d*z.pull*dt}}}}
   g.zones=g.zones.filter(z=>z.t>0);
   for(const m of g.mines){m.t-=dt;m.arm-=dt;
    if(m.arm<=0&&!m.done){for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-m.x,e.y-m.y)<58+er(e)*.5){m.done=1;break}
@@ -814,7 +860,7 @@ function update(dt){
  for(const b of g.bombs){b.t-=dt;const k=Math.max(0,b.t/.5);
   if(!b.fly){b.fly=true;b.sx=b.x;b.sy=b.y}
   b.x=b.tx+(b.sx-b.tx)*k;b.y=b.ty+(b.sy-b.ty)*k;
-  if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty,wb:b.wb},b.zone));for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
+  if(b.t<=0&&b.zone){b.done=true;g.zones.push(Object.assign({x:b.tx,y:b.ty,wb:b.wb},b.zone));for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<b.zone.r*.6+er(e)*.5)hurtEnemy(e,b.zone.dps*TOX_HIT,b.wb);for(let i=0;i<12;i++){const a=Math.random()*6.283,v=50+Math.random()*100;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.5,'#3ad03a',3)}}
    else if(b.t<=0){b.done=true;g.fx.push({ring:1,x:b.tx,y:b.ty,t:.35,max:.35,r:62,col:'#ff9a3c'});
    for(let i=0;i<14;i++){const a=Math.random()*6.283,v=60+Math.random()*120;part(b.tx,b.ty,Math.cos(a)*v,Math.sin(a)*v,.4,'#ffb040',3)}
    const br=62*(1+(b.wb?b.wb.wide:0));for(const e of g.enemies)if(e.hp>0&&Math.hypot(e.x-b.tx,e.y-b.ty)<br)hurtEnemy(e,5*(b.f||1)*s.dmg,b.wb)}}
@@ -828,15 +874,16 @@ function update(dt){
     const dx=e.x-o.x,dy=e.y-o.y,want=(re+er(o))*1.05,d2=dx*dx+dy*dy;if(d2<want*want){const d=Math.sqrt(d2)||.01,push=(want-d)*.5*k8;e.x+=dx/d*push;e.y+=dy/d*push}}}}}
  for(const e of g.enemies){e.oh-=dt;e.flash=Math.max(0,(e.flash||0)-dt);
   if(e.slowT>0)e.slowT-=dt;if(e.burnT>0){e.burnT-=dt;tlogDeal({src:'burn (Fever boost)'},Math.min(e.burn*dt,Math.max(0,e.hp)));e.hp-=e.burn*dt}if(e.stunT>0)e.stunT-=dt;   // Cold, Fever and Yell
-  const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.stunT>0?0:e.sp*(1-s.slow)*(1-(e.slowT>0?e.slowA:0))*abm;e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt;
+  const abm=e.ab?abilityTick(e,dt):1,a=Math.atan2(g.y-e.y,g.x-e.x),sp=e.stunT>0?0:e.sp*(1-s.slow)*(1-(e.slowT>0?e.slowA:0))*abm;if(!(e.boss&&bossTick(e,dt))){e.x+=Math.cos(a)*sp*dt;e.y+=Math.sin(a)*sp*dt}
   if(e.hp<=0)continue;
   const dl=nearLetterDist(e.x,e.y);
   if(s.thorns&&dl<CELL*1.2+er(e)*.5){tlogDeal({src:'thorns (T boost)'},Math.min(s.thorns*dt,Math.max(0,e.hp)));e.hp-=s.thorns*dt}   // Thorns: numbers right next to you get hurt
   if(e.boss){e.cd-=dt;
-   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(30+15*(g.bossN||1),'boss '+e.v);e.cd=4;e.stunT=1.5;const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*150;e.y+=Math.sin(ba)*150}}   // after a hit the boss bounces back and waits a moment, so it cannot pin you
+   if(e.cd<=0&&dl<CELL*.5+er(e)*.8){hitPlayer(bossTouchDmg(e),'boss '+e.v);e.cd=4;e.stunT=1.5;e.dashLeft=0;e.tele=0;e.dashCd=Math.max(e.dashCd||0,1.5);const ba=Math.atan2(e.y-g.y,e.x-g.x);e.x+=Math.cos(ba)*150;e.y+=Math.sin(ba)*150}}   // after a hit the boss bounces back and waits a moment, so it cannot pin you
   else if(dl<CELL*.5+er(e)*.5){hitPlayer(touchDmg(e.v),'touch '+(e.v<10?'1-9':e.v<100?'10-99':e.v<1000?'100-999':'1000+'));e.hp=0;e.crash=1}}
  
  
+bossHazards(dt);
  let dead;
  while((dead=g.enemies.filter(e=>e.hp<=0&&!e.done)).length){for(const e of dead){e.done=1;kill(e)}}
  g.enemies=g.enemies.filter(e=>e.hp>0);
