@@ -166,3 +166,10 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 9 (levels 8 and 15)
 - Level 8: worst x1.51 (F), rest x0.70 to x1.35. Level 15: worst x1.50 (F), rest x0.75 to x1.31 (13 top letters seen). Only F is over. F CAL 0.220 -> 0.200 (level 1 was x1.40, should drop to about x1.27). Next: recheck levels 1, 8, 15 then mark task 2 done.
+
+## 2026-12-31 Boss test (branch boss-test)
+- New tools/bosstest.js: spawns one boss alone at its usual time with a chosen board and reports its health, time to kill and hits on you. Example: node tools/bosstest.js --words ZEST,SHUN,ME --level 6 --boss 1-5
+- Debug key: open the game with ?debug at the end of the address, then B spawns the next boss. Debug runs do not send playtest logs.
+- Found: boss health ignores the number shown. First boss (1260) has 65 health, a regular 9 has 195 at that time; every boss has less than a regular 500. ZEST SHUN ME at level 6 kills bosses 1-4 in 1-7s. A Toxic starter (TAN, THE) cannot kill the 65-health first boss in 60s while circling; it hits for 45 every 4s.
+- Before 8f20810 (Dec 28) the boss hit every 1.5s: on 34a7528 the first boss hit FAX/TAN boards 16-30 times.
+- Tried boss health x6 from boss 2 (not committed): fights of 8-25s on the same boards.
