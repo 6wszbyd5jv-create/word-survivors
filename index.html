@@ -685,7 +685,7 @@ function recompute(first){
   // the weapon slides along a line from the first letter to the last letter of its word
   const pa=pos[bk(w.cells[0].x,w.cells[0].y)],pb=pos[bk(w.cells[w.cells.length-1].x,w.cells[w.cells.length-1].y)];
   const prev=old.find(o=>o.word===w.w&&o.ch===ch);
-  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
+  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(ch==="F"?1-.25*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
  // boosts that help the player, from every word
  s.magnet*=1+(gl.magnet||0);s.maxHp+=gl.maxHp||0;s.xpMul+=gl.xp||0;s.regen+=gl.regen||0;
  s.speed*=Math.min(1.8,1+(gl.speed||0));s.thorns=gl.thorns||0;s.shield=gl.shield||0;

@@ -166,3 +166,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-30 Overnight task 2, step 9 (levels 8 and 15)
 - Level 8: worst x1.51 (F), rest x0.70 to x1.35. Level 15: worst x1.50 (F), rest x0.75 to x1.31 (13 top letters seen). Only F is over. F CAL 0.220 -> 0.200 (level 1 was x1.40, should drop to about x1.27). Next: recheck levels 1, 8, 15 then mark task 2 done.
+
+## 2026-12-30 Overnight task 2, step 10 (F grows less with level)
+- Level 1 lab: worst x1.38, all inside goal. Level 8: F was x1.59. F power now x1 at level 1 down to x0.75 at level 8+. Level 8 now: F x0.83, worst x1.43 (A, was x1.35 before; noise). Next: recheck level 15 and level 1 for F, then mark task 2 done.
