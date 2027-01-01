@@ -50,9 +50,9 @@ for(const ch in LETTERS){const L=LETTERS[ch];L.name=L.w+' / '+L.b;L.desc='Starts
 // proj = only works on flying shots (on other weapons it gives +8% damage instead)
 const BOOST={
  A:{k:'magnet',v:.15,g:1}, B:{k:'bounce',v:.25,proj:1}, C:{k:'slow',v:.015,cap:.7}, D:{k:'dmg',v:.08},
- E:{k:'maxHp',v:5,g:1}, F:{k:'burn',v:3}, G:{k:'xp',v:.05,g:1}, H:{k:'home',v:.1,proj:1},
+ E:{k:'maxHp',v:5,g:1}, F:{k:'burn',v:.4}, G:{k:'xp',v:.05,g:1}, H:{k:'home',v:.14,proj:1},
  I:{k:'cd',v:.015,cap:.6}, J:{k:'jet',v:.1,proj:1}, K:{k:'knock',v:8}, L:{k:'lethal',v:.06},
- M:{k:'multi',v:.25}, N:{k:'nuke',v:.015,cap:.6}, O:{k:'regen',v:.1,g:1}, P:{k:'pierce',v:.34,proj:1},
+ M:{k:'multi',v:.14}, N:{k:'nuke',v:.01,cap:.6}, O:{k:'regen',v:.1,g:1}, P:{k:'pierce',v:.34,proj:1},
  Q:{k:'crit',v:.015,cap:.75}, R:{k:'range',v:.08}, S:{k:'speed',v:.04,g:1}, T:{k:'thorns',v:4,g:1},
  U:{k:'shield',v:1,g:1}, V:{k:'vamp',v:.03}, W:{k:'wide',v:.08}, X:{k:'critDmg',v:.15},
  Y:{k:'stun',v:.04}, Z:{k:'zing',v:.02,cap:.8}};
@@ -502,7 +502,7 @@ function kill(e){
 let TLOG=null;
 // Shared playtest sheet: paste the Google Apps Script web app URL here (see tools/sheets_logger.gs). Empty = do not send.
 const LOG_URL='https://script.google.com/macros/s/AKfycbzS0ELm5DOHo2K1XqrJ5DFHmf3kakq2tZCeC6vLIBx96kpqzfOsTP2IW_zPcD_9-qmb/exec';
-const BUILD='2026-12-28b';
+const BUILD='2027-01-01a';
 // Debug: open the game with ?debug at the end of the address. Then B spawns the next boss right away, and playtest logs are not sent.
 const DEBUG=typeof location!=='undefined'&&/[?&]debug\b/.test(location.search||'');
 function testerId(){try{let t=localStorage.getItem('wordsurv_tester');if(!t){t='t'+Math.random().toString(36).slice(2,8);localStorage.setItem('wordsurv_tester',t)}return t}catch(e){return 'anon'}}
@@ -696,8 +696,8 @@ function boardConnected(b){const ks=Object.keys(b);if(ks.length<2)return true;co
  return n===ks.length}
 // the whole board gets a bonus for more words and, even more, for extra connections (loops)
 function boardMult(R){const nw=R.words.length;return 1+.03*Math.max(0,nw-1)+.05*Math.max(0,R.inter-(nw-1))}
-const LEN_K=10;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
-function lenBonus(n){return (1+n*n/LEN_K)/(1+9/LEN_K)}
+const LEN_K=1;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
+function lenBonus(n){return (1+Math.pow(n,2.4)/LEN_K)/(1+Math.pow(3,2.4)/LEN_K)}
 function wordVal(w){return (1+.5*Math.max(0,w.conn-1))*lenBonus(w.w.length)}   // a word counts x(1 + half a step per extra crossing) x(length bonus)
 function boardFactors(b,mode){
  const R=boardRuns(b),bm=boardMult(R),f={};
@@ -736,7 +736,7 @@ function recompute(first){
   // the weapon slides along a line from the first letter to the last letter of its word
   const pa=pos[bk(w.cells[0].x,w.cells[0].y)],pb=pos[bk(w.cells[w.cells.length-1].x,w.cells[w.cells.length-1].y)];
   const prev=old.find(o=>o.word===w.w&&o.ch===ch);
-  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(ch==='F'?1.25-.25*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
+  g.weps.push({ch,word:w.w,k0,f:F.f[k0],pw:letterPow(ch)*("NPLT".includes(ch)?.78+.22*Math.min(1,(g.level-1)/7):1)*(ch==="F"?1.2-.35*Math.min(1,(g.level-1)/7):1)*(1+bo.dmg),ax:pa.dx,ay:pa.dy,bx:pb.dx,by:pb.dy,u:prev?prev.u:.5,dx:(pa.dx+pb.dx)/2,dy:(pa.dy+pb.dy)/2,aim:prev?prev.aim:0,b:bo,t1:prev?prev.t1:Math.random()*1.5,ph:wi*1.7,yn:prev?prev.yn:0,ua:prev?prev.ua:Math.random()*6.283})});
  // boosts that help the player, from every word
  s.magnet*=1+(gl.magnet||0);s.maxHp+=gl.maxHp||0;s.xpMul+=gl.xp||0;s.regen+=gl.regen||0;
  s.speed*=Math.min(1.8,1+(gl.speed||0));s.thorns=gl.thorns||0;s.shield=gl.shield||0;

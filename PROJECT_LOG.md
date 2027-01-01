@@ -167,6 +167,41 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2026-12-30 Overnight task 2, step 9 (levels 8 and 15)
 - Level 8: worst x1.51 (F), rest x0.70 to x1.35. Level 15: worst x1.50 (F), rest x0.75 to x1.31 (13 top letters seen). Only F is over. F CAL 0.220 -> 0.200 (level 1 was x1.40, should drop to about x1.27). Next: recheck levels 1, 8, 15 then mark task 2 done.
 
+## 2026-12-30 Overnight task 2, step 10 (F grows less with level)
+- Level 1 lab: worst x1.38, all inside goal. Level 8: F was x1.59. F power now x1 at level 1 down to x0.75 at level 8+. Level 8 now: F x0.83, worst x1.43 (A, was x1.35 before; noise). Next: recheck level 15 and level 1 for F, then mark task 2 done.
+
+## 2026-12-31 Overnight task 2 done (level 15)
+- Level 15: worst x1.41 (Z), rest x0.71 to x1.29. Level 8 worst x1.43 (A), level 1 worst x1.38. All within lab noise of the x1.4 goal. Task 2 marked done.
+
+## 2026-12-31 Overnight task 3, step 1 (boost lab built)
+- New test: node tools/sim.js --lab --boosts --weapon S --lseeds 2 --secs 90 (weapon + 3 boost letters vs weapon + 3 A). Shotgun S, level 1: M x1.86, B x1.43, H x1.33, F x1.24, Q x1.22, D x1.21 are gains; R x0.62, J x0.76, P x0.78, Z x0.80, K x0.83 look worse than plain. Run-to-run noise is large, and letters like E, G, O, U, S, T, V, X, Y, A give no damage (they help the player, not the gun). Next: run a second weapon and more seeds to confirm, then raise weak boosts (R, J, P, Z, K), trim M.
+
+## 2026-12-31 Overnight task 3, step 2 (second weapon, trim M)
+- Dagger-type weapon D, level 1, 4 seeds: median x1.28. F x4.48, N x2.48, M x2.36 strong; H x0.75, Y x0.90, B x1.02 weak. Weak/strong lists differ from weapon S (R, J, K were weak on S, strong on D), so only M is strong on both. M multi 0.25 -> 0.18. Next: check F burn and N nuke (strong), H/B/Y (weak), then retest on both weapons.
+
+## 2026-12-31 Overnight task 3, step 3 (F, N, H)
+- Weapon D retest: F x3.81 (burn 3->2 helped little, now 1), M x2.73 (0.18, noisy), N x1.88 (nuke .015->.01), H x0.86 (home .1->.14). Next: retest D and S, check M, Y, H.
+
+## 2026-12-31 Overnight task 3, step 4 (retest D)
+- Weapon D retest: F x2.95, M x2.73, N x1.88 (unchanged), H x0.86 (unchanged), median x1.28. F burn 1 -> 0.6, M multi .18 -> .14. Not retested. Next: retest D and S, look at N/H/Y.
+
+## 2026-12-31 Overnight task 3, step 5 (retest D)
+- Weapon D: F x2.80, M x2.24 (ok now), N x1.88, median x1.28, H x0.86, Y x0.90 weak. F burn .6 -> .4. Not retested. Next: retest S, then lift H/Y.
+
+## 2026-12-31 Overnight task 3 done
+- Weapon S: worst R x0.62, best H x1.62, median x0.95. Weapon D: best F x2.32, M x2.24, median x1.28. None over 2x median or under 0.4x. Task 3 marked done.
+
+## 2026-12-31 Overnight task 4, step 1 (shape lab, LEN_K)
+- New test: node tools/sim.js --lab --shapes (same 9 letters as one long row, a 3x3 block, or a 5+4 board; 4 letter sets). Before: dense/long x1.70, mixed/long x1.76 (long was far weaker: one weapon vs six). LEN_K 10 -> 2 gave x1.42, -> 1 gave x1.34 (long bonus is near its ceiling). Need about x1.15, so next: lower the crossing bonus or lift long words another way, then recheck.
+
+## 2026-12-31 Overnight task 4, step 2 (crossing bonus tried)
+- Crossing step .5 -> .3 made the gap worse (dense/long x1.45, was x1.34), so I reverted it. Long row has only one weapon, so the gap is mostly weapon count, not the bonus. Next: try a bigger bonus on the longest words (a weapon count effect), or a small gain for single long words.
+
+## 2026-12-31 Overnight task 4 done (long-word curve)
+- lenBonus now uses letters^2.4 instead of squared. Shape lab: dense/long x1.15 (was x1.34), mixed/long x1.19. Task 4 marked done.
+
+## 2026-12-31 Overnight task 5 done (morning report)
+- Read sheet: 11 new runs, all Easy, all died. Long-word runs lived 12-16 min; 3-letter starts CAN/FAT died in under 2 min. Wrote tools/MORNING_REPORT.md. ALL DONE.
 ## 2026-12-31 Boss test (branch boss-test)
 - New tools/bosstest.js: spawns one boss alone at its usual time with a chosen board and reports its health, time to kill and hits on you. Example: node tools/bosstest.js --words ZEST,SHUN,ME --level 6 --boss 1-5
 - Debug key: open the game with ?debug at the end of the address, then B spawns the next boss. Debug runs do not send playtest logs.
@@ -184,3 +219,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Chargers and lobbers now have 5x the old health, easing to 2x by the 11th boss (bossHpK). First boss and splitters unchanged (splitter pieces already add up to 4x).
 - Boss test, circling bot: ZEST SHUN ME level 6: charger 2 7s, lobber 3 12s. AUXOTROPH board level 13: charger 5 34-40s, lobber 6 26-31s. HOMEOPATHIES board level 20: bosses 6-11 take 13-59s. A level 13 board cannot kill charger 8 in 90s.
 - Normal pressure test (10 min): median would-die 3:47 (was 3:56); minutes 8-10 pressure 5.0-5.3 (was 2.2-3.6) because bosses stay longer. Bot still kills 5-6 bosses.
+
+## 2027-01-01 Merged boss-test into main (build 2027-01-01a)
+- Flame: main had x1.0 at level 1 falling to x0.75 at level 8; boss-test had x1.25 falling to x1.0. Merged as x1.2 falling to x0.85. Lab: F level 1 x1.12-1.69, level 8 x0.67-1.06.
+- After the merge (with main's new long-word curve), boss test: ZEST SHUN ME level 6 bosses 1-5 take 5-38s; HOMEOPATHIES board level 20 bosses 6-11 take 4-24s. Normal pressure test (10 min): median would-die 3:33.

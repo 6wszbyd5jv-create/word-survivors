@@ -111,6 +111,35 @@ if (process.argv.includes('--lab')) {
    for(var i=0;i<secs*20;i++){g.need=1e12;g.hp=s.maxHp;st.t-=.05;if(st.t<=0){botSteer(st);st.t=.15}g.x+=st.dx*s.speed*.05;g.y+=st.dy*s.speed*.05;__tick(50);update(.05);if(state!=='play')state='play'}
    kill=_k;return kh}`;
   const c = loadGame(); vm.runInContext(LAB, c);
+  if (process.argv.includes('--shapes')) {   // same 9 letters: one long row vs a 3x3 dense block vs a 5+4 mixed board
+    vm.runInContext(String.raw`function shapeRun(letters,shape,seed,secs,lvl){Math.random=mulberry32(seed);mode='free';diff=1;reset();
+     g.pool=letters.split('').map(function(ch){return {ch:ch,lvl:1}});var b={};
+     for(var i=0;i<9;i++){var x,y;if(shape==='long'){x=i;y=0}else if(shape==='dense'){x=i%3;y=Math.floor(i/3)}else{x=i<5?i:i-5+1;y=i<5?0:1}b[x+','+y]=i}
+     g.board=b;g.starter=false;g.level=lvl;recompute(true);state='play';var info=g.nWords+'w/'+g.nConn+'x';
+     tlogDownload=function(){};tlogSend=function(){};var kh=0,_k=kill;kill=function(e){kh+=e.max||0;_k(e)};var st={dx:0,dy:0,t:0};
+     for(var i=0;i<secs*20;i++){g.need=1e12;g.hp=s.maxHp;st.t-=.05;if(st.t<=0){botSteer(st);st.t=.15}g.x+=st.dx*s.speed*.05;g.y+=st.dy*s.speed*.05;__tick(50);update(.05);if(state!=='play')state='play'}
+     kill=_k;return kh}`, c);
+    const sets = (arg('sets', 'STRANGELY,PLOWBRICK,FLAMESHOT,DRIVEMUNK')).split(','), secs = +arg('secs', 90), lvl = +arg('level', 1), seeds = +arg('lseeds', 2);
+    const tot = { long: 0, dense: 0, mixed: 0 };
+    for (const L of sets) { const row = []; for (const sh of ['long', 'dense', 'mixed']) { let s = 0; for (let k = 0; k < seeds; k++) s += vm.runInContext(`shapeRun('${L}','${sh}',${9000 + k},${secs},${lvl})`, c); s /= seeds; tot[sh] += s; row.push(sh + ' ' + Math.round(s)); } console.log(L + ': ' + row.join('  ')); }
+    console.log(`total: long ${Math.round(tot.long)}  dense ${Math.round(tot.dense)}  mixed ${Math.round(tot.mixed)}  | dense/long x${(tot.dense / tot.long).toFixed(2)}  mixed/long x${(tot.mixed / tot.long).toFixed(2)}`);
+    return;
+  }
+  if (process.argv.includes('--boosts')) {   // boost lab: weapon + 3 x boost letter vs weapon + 3 x filler (A = magnet, no damage)
+    vm.runInContext(String.raw`function boostRun(w,bl,seed,secs,lvl){Math.random=mulberry32(seed);mode='free';diff=1;reset();
+     g.pool=[{ch:w,lvl:1},{ch:bl,lvl:1},{ch:bl,lvl:1},{ch:bl,lvl:1}];g.board={'0,0':0,'1,0':1,'2,0':2,'3,0':3};g.starter=false;g.level=lvl;recompute(true);state='play';
+     tlogDownload=function(){};tlogSend=function(){};var kh=0,_k=kill;kill=function(e){kh+=e.max||0;_k(e)};var st={dx:0,dy:0,t:0};
+     for(var i=0;i<secs*20;i++){g.need=1e12;g.hp=s.maxHp;st.t-=.05;if(st.t<=0){botSteer(st);st.t=.15}g.x+=st.dx*s.speed*.05;g.y+=st.dy*s.speed*.05;__tick(50);update(.05);if(state!=='play')state='play'}
+     kill=_k;return kh}`, c);
+    const W = arg('weapon', 'S'), secs = +arg('secs', 120), lvl = +arg('level', 1), seeds = +arg('lseeds', 3);
+    const run = bl => { let s = 0; for (let k = 0; k < seeds; k++) s += vm.runInContext(`boostRun('${W}','${bl}',${9000 + k},${secs},${lvl})`, c); return s / seeds; };
+    const base = run('A'), out = {};
+    for (const bl of 'BCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')) out[bl] = run(bl) / base;
+    const med = Object.values(out).sort((a, b) => a - b)[12];
+    console.log(`weapon ${W}, level ${lvl}: plain filler = ${Math.round(base)} health destroyed; median boost gain x${med.toFixed(2)}`);
+    for (const bl of Object.keys(out).sort((a, b) => out[b] - out[a])) console.log(`  ${bl} x${out[bl].toFixed(2)} of plain  (gain ${(out[bl] - 1 >= 0 ? '+' : '')}${((out[bl] - 1) * 100).toFixed(0)}%)`);
+    return;
+  }
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), secs = +arg('secs', 120), lvl = +arg('level', 1), seeds = +arg('lseeds', 3), rounds = +arg('rounds', 0);
   const PTS = vm.runInContext('PTS', c), CAL = vm.runInContext('CAL', c);
   const target = ch => .75 + .12 * PTS[ch];
