@@ -184,3 +184,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 3, step 4 (retest D)
 - Weapon D retest: F x2.95, M x2.73, N x1.88 (unchanged), H x0.86 (unchanged), median x1.28. F burn 1 -> 0.6, M multi .18 -> .14. Not retested. Next: retest D and S, look at N/H/Y.
+
+## 2026-12-31 Overnight task 3, step 5 (retest D)
+- Weapon D: F x2.80, M x2.24 (ok now), N x1.88, median x1.28, H x0.86, Y x0.90 weak. F burn .6 -> .4. Not retested. Next: retest S, then lift H/Y.
