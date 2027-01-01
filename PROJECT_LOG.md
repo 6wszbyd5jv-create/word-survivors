@@ -226,7 +226,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2027-01-01 Phone layout (branch phone-layout)
 - Phones and tablets get their own layout (TOUCH in index.html; code in the PHONE LAYOUT part). On a computer nothing changes: 26 screens at 3 window sizes came out pixel-identical before and after.
-- See it on a computer: add ?touch to the address (add ?debug too, so the run is not logged).
+- See it on a computer: open tools/phone.html (phone-sized frames that can also play by themselves), or add ?touch to the address (add ?debug too, so the run is not logged).
 - Play field: VZ zooms out so the whole crossword fits with 150 units of open space on every side (never below x0.36). Numbers and bosses spawn just outside what you see, as on a computer. Small marks get a minimum size. Notes (boss, pickups, new best) show under the top bar. The small crossword note and word meanings moved to the pause screen.
 - Level-up: three wide cards upright, three columns sideways. Popups ignore taps for 0.45s (0.7s at the end screen), so steering cannot press them.
 - Build screen: letter info has its own strip (upright) or side panel (sideways). New: Undo button, two-finger zoom, the closest letter is picked when tiles are small, a dragged letter floats above your finger.

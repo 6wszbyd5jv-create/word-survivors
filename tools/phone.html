@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Word Survivors phone test</title>
+<style>body{margin:8px;background:#555;color:#fff;font:14px sans-serif}#f{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}iframe{border:0;display:block;background:#000}button{margin-right:6px}p{margin:2px 0 4px}</style></head><body>
+<div>Word Survivors at phone sizes. Runs here are not logged. <button id="auto">Play by itself</button><button id="boss">Next boss</button><button id="level">Level up</button><button id="pause">Pause</button><button id="end">End run</button><button id="again">Start over</button></div>
+<div id="f"></div>
+<script>
+// Opens the real game in phone-sized frames (?touch turns the phone layout on, ?debug keeps runs out of the playtest sheet).
+// tools/phone.html?sizes=390x694,844x340   picks the sizes.   &speed=4 plays faster.   &god=1 cannot die.   &desktop=1 shows the computer layout.
+const q=new URLSearchParams(location.search),sizes=(q.get('sizes')||'390x694,844x340,375x547').split(',').map(s=>s.split('x').map(Number)),F=[];
+for(const [w,h] of sizes){const d=document.createElement('div'),p=document.createElement('p'),i=document.createElement('iframe');p.textContent=w+' x '+h;i.width=w;i.height=h;i.title='game '+w+'x'+h;i.src='../index.html?debug'+(q.get('desktop')?'':'&touch');d.append(p,i);document.getElementById('f').append(d);
+ const o={w,h,p,i,ev:s=>i.contentWindow.eval(s),auto:false,down:false,errs:0,n:0,t:performance.now(),frames:0};F.push(o);
+ i.onload=()=>{i.contentWindow.addEventListener('error',()=>o.errs++);const tick=()=>{o.frames++;i.contentWindow.requestAnimationFrame(tick)};tick()}}
+function fire(o,type,x,y,id){const win=o.i.contentWindow,c=win.document.getElementById('c');c.dispatchEvent(new win.PointerEvent(type,{clientX:x,clientY:y,pointerId:id||1,pointerType:'touch',bubbles:true,button:0}))}
+function tap(o,r){const x=r.x+r.w/2,y=r.y+r.h/2;fire(o,'pointerdown',x,y);fire(o,'pointerup',x,y)}
+function step(o){ // one decision of the self-player, made only with taps and drags
+ const st=o.ev('state');o.p.textContent=o.w+' x '+o.h+'   '+st+'   '+o.ev('fmtT(g.t)')+'   level '+o.ev('g.level')+'   zoom '+o.ev('VZ.toFixed(2)')+'   '+o.fps+' fps   errors '+o.errs;
+ if(!o.auto)return;
+ if(st!=='play'&&o.down){fire(o,'pointerup',o.w/2,o.h*.7);o.down=false}
+ if(st==='howto')tap(o,o.ev('howBtns().skip'));
+ else if(st==='start'){const n=o.ev('startL.length');if(n<3)tap(o,o.ev('startLayout().keys["ABCDEFGHIJKLMNOPQRSTUVWXYZ".indexOf("WAR"['+n+'])]'));else tap(o,o.ev('startLayout().btns[0]'))}
+ else if(st==='level'){if(o.wait--<=0){tap(o,o.ev('cardRects()['+Math.floor(Math.random()*3)+']'));o.wait=6}}
+ else if(st==='spell'){if(o.wait--<=0){if(o.hinted){o.hinted=0;tap(o,o.ev('bReady()'));o.wait=6}else{o.ev('g.hints=Math.max(1,g.hints)');tap(o,o.ev('bHintR()'));o.hinted=1;o.wait=5}}}
+ else if(st==='play'&&!o.ev('paused')){const v=o.ev('(()=>{let fx=0,fy=0;for(const e of g.enemies){const dx=g.x-e.x,dy=g.y-e.y,d=Math.hypot(dx,dy)||1;if(d<330){const w=120/(d*d);fx+=dx*w;fy+=dy*w}}let b=1e9,gx=0,gy=0;for(const q of g.gems){const d=Math.hypot(q.x-g.x,q.y-g.y);if(d<b){b=d;gx=(q.x-g.x)/d;gy=(q.y-g.y)/d}}return [fx+gx*.6,fy+gy*.6]})()'),m=Math.hypot(v[0],v[1])||1,x=o.w/2,y=o.h*.72;
+  if(!o.down){fire(o,'pointerdown',x,y);o.down=true}fire(o,'pointermove',x+v[0]/m*40,y+v[1]/m*40);
+  if(q.get('god'))o.ev('g.hp=s.maxHp');const k=+q.get('speed')||1;if(k>1)o.ev('for(let i=0;i<'+Math.round((k-1)*3)+'&&state==="play";i++)update(.033)');o.wait=8}}
+setInterval(()=>{const n=performance.now();for(const o of F){if(n-o.t>1000){o.fps=Math.round(o.frames*1000/(n-o.t));o.frames=0;o.t=n}try{step(o)}catch(e){o.errs++;o.p.textContent=o.w+' x '+o.h+'   '+e}}},100);
+const on=(id,f)=>document.getElementById(id).onclick=()=>F.forEach(f);
+on('auto',o=>{o.auto=!o.auto;o.wait=0});on('boss',o=>o.ev('if(state==="play"){g.nextBoss=g.t+75;spawnBoss()}'));on('level',o=>o.ev('if(state==="play")openLevel()'));on('pause',o=>o.ev('if(state==="play")paused=!paused'));on('end',o=>o.ev('if(state==="play"){g.hp=0;endRun("dead")}'));on('again',o=>o.ev('reset()'));
+</script></body></html>
