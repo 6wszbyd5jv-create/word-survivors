@@ -178,3 +178,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 3, step 2 (second weapon, trim M)
 - Dagger-type weapon D, level 1, 4 seeds: median x1.28. F x4.48, N x2.48, M x2.36 strong; H x0.75, Y x0.90, B x1.02 weak. Weak/strong lists differ from weapon S (R, J, K were weak on S, strong on D), so only M is strong on both. M multi 0.25 -> 0.18. Next: check F burn and N nuke (strong), H/B/Y (weak), then retest on both weapons.
+
+## 2026-12-31 Overnight task 3, step 3 (F, N, H)
+- Weapon D retest: F x3.81 (burn 3->2 helped little, now 1), M x2.73 (0.18, noisy), N x1.88 (nuke .015->.01), H x0.86 (home .1->.14). Next: retest D and S, check M, Y, H.
