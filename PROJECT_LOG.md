@@ -175,3 +175,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 3, step 1 (boost lab built)
 - New test: node tools/sim.js --lab --boosts --weapon S --lseeds 2 --secs 90 (weapon + 3 boost letters vs weapon + 3 A). Shotgun S, level 1: M x1.86, B x1.43, H x1.33, F x1.24, Q x1.22, D x1.21 are gains; R x0.62, J x0.76, P x0.78, Z x0.80, K x0.83 look worse than plain. Run-to-run noise is large, and letters like E, G, O, U, S, T, V, X, Y, A give no damage (they help the player, not the gun). Next: run a second weapon and more seeds to confirm, then raise weak boosts (R, J, P, Z, K), trim M.
+
+## 2026-12-31 Overnight task 3, step 2 (second weapon, trim M)
+- Dagger-type weapon D, level 1, 4 seeds: median x1.28. F x4.48, N x2.48, M x2.36 strong; H x0.75, Y x0.90, B x1.02 weak. Weak/strong lists differ from weapon S (R, J, K were weak on S, strong on D), so only M is strong on both. M multi 0.25 -> 0.18. Next: check F burn and N nuke (strong), H/B/Y (weak), then retest on both weapons.
