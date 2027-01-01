@@ -199,3 +199,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 4 done (long-word curve)
 - lenBonus now uses letters^2.4 instead of squared. Shape lab: dense/long x1.15 (was x1.34), mixed/long x1.19. Task 4 marked done.
+
+## 2026-12-31 Overnight task 5 done (morning report)
+- Read sheet: 11 new runs, all Easy, all died. Long-word runs lived 12-16 min; 3-letter starts CAN/FAT died in under 2 min. Wrote tools/MORNING_REPORT.md. ALL DONE.

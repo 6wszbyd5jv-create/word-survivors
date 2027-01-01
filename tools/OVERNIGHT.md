@@ -20,4 +20,6 @@ If every task is [x], write "ALL DONE" at the bottom of this file and do nothing
 - [x] 2. Letters at levels 1, 8 and 15. Goal: every letter within x1.4 of target at all three levels. If one CAL can't fit all three, look at what scales wrong with level for that weapon and fix the cause.
 - [x] 3. Test all 26 boosts. For each boost letter, build "<weapon> + that boost letter x3" vs a plain filler, measure gain in the lab. Goal: no boost worth more than ~2x the median or under ~0.4x. Weak/useless boosts get bigger amounts; capped ones keep small steps.
 - [x] 4. Long words vs dense boards. Same letters, two boards (one long-word board, one dense crossing board), compare lab damage and pressure. Goal: within ~15% of each other. Tune LEN_K and the crossing bonus.
-- [ ] 5. Morning report: read the sheet (LOG_URL in index.html, add ?n=20), summarize any new runs since 2026-12-29 21:00, and write tools/MORNING_REPORT.md (plain short words, tables). Then mark ALL DONE.
+- [x] 5. Morning report: read the sheet (LOG_URL in index.html, add ?n=20), summarize any new runs since 2026-12-29 21:00, and write tools/MORNING_REPORT.md (plain short words, tables). Then mark ALL DONE.
+
+ALL DONE
