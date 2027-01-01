@@ -374,7 +374,7 @@ function spawnBoss(){
  const a=SR()*6.283,d=Math.hypot(W,H)/2+40;
  // A boss is just a HUGE number. These have many divisors, so they get many powers at once.
  g.bossN=(g.bossN||0)+1;const BV=[1260,2520,5040,10080,20160,50400],v=g.bossN<=BV.length?BV[g.bossN-1]:50400*(g.bossN-BV.length+1);
- const hp=(g.bossN===1?.35:.6)*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
+ const hp=(g.bossN===1?.35:.6*bossHpK(g.bossN))*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
  b.ab=Object.keys(ABIL).map(Number).filter(dv=>v%dv===0&&![5,9,10,20].includes(dv));   // bosses skip regen, poison, summons and enrage
  if(b.ab.includes(2))b.sp*=1.12;
  b.type=BOSS_TYPES[(g.bossN-1)%BOSS_TYPES.length];b.grp=g.bossN;b.gen=0;b.dashCd=3;b.lobCd=2.5;   // each boss has its own way to fight (see bossTick)
@@ -386,6 +386,9 @@ function spawnBoss(){
 // split: when killed it splits into two halves (1260 -> two 630s -> four 315s -> eight 157s). The boss counts as beaten when the last piece dies.
 // dash:  stops, shows the path it will dash on the ground, then charges along it. Step off the red path.
 // lob:   lobs bombs that land where you are going and leave a purple puddle that hurts you. Keep moving.
+// Extra boss health so a boss's moves have time to show. The first boss stays easy. The splitter gets none (its pieces already add up to 4x).
+// Chargers and lobbers get 5x, easing to 2x by the 11th boss, because late boss health already grows fast.
+function bossHpK(N){if(BOSS_TYPES[(N-1)%BOSS_TYPES.length]==='split')return 1;return Math.max(2,5-.5*Math.max(0,N-5))}
 const BOSS_TYPES=['split','dash','lob'],BOSS_NAMES={split:'SPLITTER',dash:'CHARGER',lob:'LOBBER'},SPLIT_GENS=3;
 function bossTouchDmg(e){return (30+15*(g.bossN||1))*Math.pow(.6,e.gen||0)}
 function splitBoss(e){for(let i=0;i<2;i++){const a=Math.random()*6.283,c={x:e.x+Math.cos(a)*40,y:e.y+Math.sin(a)*40,v:Math.max(1,Math.floor(e.v/2)),hp:e.max*.5,max:e.max*.5,sp:e.sp*1.12,oh:0,cd:1,boss:1,type:'split',grp:e.grp,gen:(e.gen||0)+1,ab:[]};g.enemies.push(c)}
