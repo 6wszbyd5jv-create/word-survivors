@@ -196,3 +196,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 4, step 2 (crossing bonus tried)
 - Crossing step .5 -> .3 made the gap worse (dense/long x1.45, was x1.34), so I reverted it. Long row has only one weapon, so the gap is mostly weapon count, not the bonus. Next: try a bigger bonus on the longest words (a weapon count effect), or a small gain for single long words.
+
+## 2026-12-31 Overnight task 4 done (long-word curve)
+- lenBonus now uses letters^2.4 instead of squared. Shape lab: dense/long x1.15 (was x1.34), mixed/long x1.19. Task 4 marked done.
