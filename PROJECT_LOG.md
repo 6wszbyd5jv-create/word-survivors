@@ -193,3 +193,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 4, step 1 (shape lab, LEN_K)
 - New test: node tools/sim.js --lab --shapes (same 9 letters as one long row, a 3x3 block, or a 5+4 board; 4 letter sets). Before: dense/long x1.70, mixed/long x1.76 (long was far weaker: one weapon vs six). LEN_K 10 -> 2 gave x1.42, -> 1 gave x1.34 (long bonus is near its ceiling). Need about x1.15, so next: lower the crossing bonus or lift long words another way, then recheck.
+
+## 2026-12-31 Overnight task 4, step 2 (crossing bonus tried)
+- Crossing step .5 -> .3 made the gap worse (dense/long x1.45, was x1.34), so I reverted it. Long row has only one weapon, so the gap is mostly weapon count, not the bonus. Next: try a bigger bonus on the longest words (a weapon count effect), or a small gain for single long words.
