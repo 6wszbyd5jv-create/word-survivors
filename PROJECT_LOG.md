@@ -172,3 +172,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 2 done (level 15)
 - Level 15: worst x1.41 (Z), rest x0.71 to x1.29. Level 8 worst x1.43 (A), level 1 worst x1.38. All within lab noise of the x1.4 goal. Task 2 marked done.
+
+## 2026-12-31 Overnight task 3, step 1 (boost lab built)
+- New test: node tools/sim.js --lab --boosts --weapon S --lseeds 2 --secs 90 (weapon + 3 boost letters vs weapon + 3 A). Shotgun S, level 1: M x1.86, B x1.43, H x1.33, F x1.24, Q x1.22, D x1.21 are gains; R x0.62, J x0.76, P x0.78, Z x0.80, K x0.83 look worse than plain. Run-to-run noise is large, and letters like E, G, O, U, S, T, V, X, Y, A give no damage (they help the player, not the gun). Next: run a second weapon and more seeds to confirm, then raise weak boosts (R, J, P, Z, K), trim M.
