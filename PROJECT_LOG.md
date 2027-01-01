@@ -231,3 +231,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Level-up: three wide cards upright, three columns sideways. Popups ignore taps for 0.45s (0.7s at the end screen), so steering cannot press them.
 - Build screen: letter info has its own strip (upright) or side panel (sideways). New: Undo button, two-finger zoom, the closest letter is picked when tiles are small, a dragged letter floats above your finger.
 - Also: sound on/off in pause, Share works at the end of a tap (iPhones refuse it earlier), a canceled touch stops steering, the canvas follows Safari's bars and turning the phone, no glow on numbers (slow on phones).
+
+## 2027-01-01 Drag fix (build 2027-01-01c)
+- Report: in the Claude app's in-app browser, every drag paused the game. Cause: the game paused whenever the window lost focus, and an in-app browser can report that on each touch. Phones no longer pause on that; switching apps or tabs still pauses.
+- Also: browser bars moving no longer drop the steering, a drag on the pause screen resumes and steers at once, and the page blocks scrolling and sheet gestures during play.

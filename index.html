@@ -146,7 +146,7 @@ function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
 function beep(f,d,type,v){if(muted||!AC)return;try{const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'square';o.frequency.value=f;
  gn.gain.setValueAtTime(v||.04,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 function sfx(key,f,d,type,v,gap){const n=performance.now();if(sfxT[key]&&n-sfxT[key]<(gap||0))return;sfxT[key]=n;beep(f,d,type,v)}
-addEventListener('blur',()=>{if(state==='play')paused=true});
+addEventListener('blur',()=>{if(state==='play'&&!TOUCH)paused=true});   // not on phones: some in-app browsers report this on every touch. Leaving the game still pauses it there (visibilitychange, in PHONE LAYOUT)
 // ---------- Records that are saved on your computer ----------
 const PTS={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};   // Scrabble points
 // A word's score: letter points x letter level, more for long words, perfect words, palindromes and stacked words.
@@ -507,7 +507,7 @@ function kill(e){
 let TLOG=null;
 // Shared playtest sheet: paste the Google Apps Script web app URL here (see tools/sheets_logger.gs). Empty = do not send.
 const LOG_URL='https://script.google.com/macros/s/AKfycbzS0ELm5DOHo2K1XqrJ5DFHmf3kakq2tZCeC6vLIBx96kpqzfOsTP2IW_zPcD_9-qmb/exec';
-const BUILD='2027-01-01b';
+const BUILD='2027-01-01c';
 // Debug: open the game with ?debug at the end of the address. Then B spawns the next boss right away, and playtest logs are not sent.
 const DEBUG=typeof location!=='undefined'&&/[?&]debug\b/.test(location.search||'');
 function testerId(){try{let t=localStorage.getItem('wordsurv_tester');if(!t){t='t'+Math.random().toString(36).slice(2,8);localStorage.setItem('wordsurv_tester',t)}return t}catch(e){return 'anon'}}
@@ -1496,7 +1496,7 @@ function sideW(){return W>H?Math.round(Math.max(236,Math.min(340,W*.33))):0}   /
 const PH_TOP=98,PH_BOT=124;                                // upright, the build screen has a strip on top and buttons below
 // ---- once per frame: follow screen size changes (Safari's bars, turning the phone) and ease the zoom ----
 function phoneFrame(dt){
- if(W!==innerWidth||H!==innerHeight){fit();touch=null;bdrag=null;if(state==='spell')bFit()}
+ if(W!==innerWidth||H!==innerHeight){fit();bdrag=null;if(state==='spell')bFit()}   // steering goes on: the browser's bars can move in the middle of a drag
  const z=phoneZoom();VZ+=(z-VZ)*Math.min(1,dt*4);if(Math.abs(z-VZ)<.002)VZ=z}
 // zoom so the whole crossword fits with open space on every side, so you can see numbers coming
 function phoneZoom(){
@@ -1512,7 +1512,8 @@ function phoneDown(e,px,py){
  if(performance.now()<tapLock)return true;
  if(state==='spell'&&pts.size===2){bdrag=null;bsel={};const [a,b]=[...pts.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),cs:bcam.cs,at:gridAt((a.x+b.x)/2,(a.y+b.y)/2)};return true}
  if(pinch||(state==='spell'&&pts.size>2))return true;
- if(state==='play'&&paused){const b=phonePauseBtns();if(inR(b.sound,px,py)){muted=!muted;if(!muted)beep(600,.08,'triangle',.05)}else paused=false;return true}
+ if(state==='play'&&paused){const b=phonePauseBtns();if(inR(b.sound,px,py)){muted=!muted;if(!muted)beep(600,.08,'triangle',.05);return true}
+  paused=false;if(inR(b.resume,px,py)||(px>W-62&&py<phoneHudH()+8))return true}   // a touch anywhere else resumes and starts steering right away
  if(state==='play'&&px>W-62&&py<phoneHudH()+8){paused=true;touch=null;return true}   // the pause button, with some room around it
  if(state==='play'&&touch&&pts.has(touch.id)&&touch.id!==e.pointerId)return true;       // a second finger does not take over steering
  if(state==='dead'&&inR(endBtns()[1],px,py)){wantShare=true;return true}   // iPhones only open the share sheet at the end of a tap
@@ -1535,6 +1536,9 @@ function phoneUp(e){
 if(TOUCH){
  addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(touch&&touch.id===e.pointerId)touch=null;bdrag=null;if(pts.size<2)pinch=null});   // the phone took the finger away (a call, a swipe from the edge)
  cv.addEventListener('click',()=>{if(wantShare){wantShare=false;if(state==='dead')doShare()}});
+ // keep the page or app around the game from reacting to a drag (scrolling, closing a sheet) and taking the finger away
+ cv.addEventListener('touchstart',e=>{if(e.cancelable&&state==='play'&&!paused)e.preventDefault()},{passive:false});
+ cv.addEventListener('touchmove',e=>{if(e.cancelable&&state!=='dead')e.preventDefault()},{passive:false});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')paused=true;touch=null;pts.clear()}})}
 // ---- small drawing helpers ----
 // wrapped text that stops with "..." and returns the next free line
