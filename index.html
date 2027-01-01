@@ -645,7 +645,7 @@ function boardConnected(b){const ks=Object.keys(b);if(ks.length<2)return true;co
  return n===ks.length}
 // the whole board gets a bonus for more words and, even more, for extra connections (loops)
 function boardMult(R){const nw=R.words.length;return 1+.03*Math.max(0,nw-1)+.05*Math.max(0,R.inter-(nw-1))}
-const LEN_K=10;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
+const LEN_K=1;   // long-word bonus: (1 + letters squared / LEN_K), scaled so a 3-letter word is x1
 function lenBonus(n){return (1+n*n/LEN_K)/(1+9/LEN_K)}
 function wordVal(w){return (1+.5*Math.max(0,w.conn-1))*lenBonus(w.w.length)}   // a word counts x(1 + half a step per extra crossing) x(length bonus)
 function boardFactors(b,mode){

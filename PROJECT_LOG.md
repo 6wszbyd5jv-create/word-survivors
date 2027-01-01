@@ -190,3 +190,6 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 
 ## 2026-12-31 Overnight task 3 done
 - Weapon S: worst R x0.62, best H x1.62, median x0.95. Weapon D: best F x2.32, M x2.24, median x1.28. None over 2x median or under 0.4x. Task 3 marked done.
+
+## 2026-12-31 Overnight task 4, step 1 (shape lab, LEN_K)
+- New test: node tools/sim.js --lab --shapes (same 9 letters as one long row, a 3x3 block, or a 5+4 board; 4 letter sets). Before: dense/long x1.70, mixed/long x1.76 (long was far weaker: one weapon vs six). LEN_K 10 -> 2 gave x1.42, -> 1 gave x1.34 (long bonus is near its ceiling). Need about x1.15, so next: lower the crossing bonus or lift long words another way, then recheck.
