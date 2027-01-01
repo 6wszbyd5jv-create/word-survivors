@@ -7,12 +7,16 @@
 <style>
 html,body{margin:0;height:100%;background:#12121c;overflow:hidden;font-family:Georgia,serif}
 canvas{display:block;width:100%;height:100%;touch-action:none}
+@media (pointer:coarse){html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none}body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}}
 </style></head><body>
 <canvas id="c"></canvas>
 <script src="words.js"></script>
 <script>
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H,DPR=1;function fit(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',fit);fit();
+// TOUCH = a phone or tablet. Everything in the PHONE LAYOUT part below, and every 'if(TOUCH)', only runs there. Add ?touch to the address to see it on a computer.
+const TOUCH=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||(typeof location!=='undefined'&&/[?&]touch\b/.test(location.search||''));
+let VZ=1;   // zoom of the play field (always 1 on a computer)
+let W,H,DPR=1;function fit(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);if(TOUCH){cv.style.width=W+'px';cv.style.height=H+'px'}}addEventListener('resize',fit);fit();
 
 // ---------- Letters. c = tint. n = that letter's level. ----------
 // ---------- Letters. Every letter has a WEAPON (when it starts a word) and a BOOST (when it is inside a word). ----------
@@ -166,7 +170,7 @@ function endRun(st){
  if(cur.bestS&&(!LS.bestWord||cur.bestS>LS.bestWord.score))LS.bestWord={w:cur.bestW,score:cur.bestS};
  if(cur.bigKill>LS.bigKill)LS.bigKill=cur.bigKill;
  if(isDaily()){if(!LS.daily||LS.daily.date!==dayKey())LS.daily={date:dayKey(),plays:0,best:null};LS.daily.plays++;if(!LS.daily.best||cur.score>LS.daily.best.score)LS.daily.best=cur}
- saveLS();beep(140,.5,'sawtooth',.06);tlogEnd(st);
+ saveLS();beep(140,.5,'sawtooth',.06);tlogEnd(st);if(TOUCH)lockTaps(700);
 }
 
 function reset(){
@@ -285,6 +289,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 cv.addEventListener('pointerdown',e=>{
  const px=e.clientX,py=e.clientY;initAudio();
+ if(TOUCH&&phoneDown(e,px,py))return;
  if(state==='play'&&paused){paused=false;return}
  if(state==='howto'){howClick(px,py);return}
  if(state==='play'&&inR(pauseRect(),px,py)){paused=true;return}
@@ -295,10 +300,10 @@ cv.addEventListener('pointerdown',e=>{
  if(state==='stats'){state=statsBack;return}
  if(state==='dead'){const b=endBtns().findIndex(r=>inR(r,px,py));if(b===0)reset();else if(b===1)doShare();else if(b===2)openStats();else if(b===3)saveLogAgain();return}
  if(state!=='play'){reset();return}
- touch={sx:px,sy:py,x:px,y:py}});
+ touch={sx:px,sy:py,x:px,y:py,id:e.pointerId}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointermove',e=>{bmouse={x:e.clientX,y:e.clientY};if(touch){touch.x=e.clientX;touch.y=e.clientY}if(bdrag){bdrag.x=e.clientX;bdrag.y=e.clientY;if(Math.hypot(bdrag.x-bdrag.sx,bdrag.y-bdrag.sy)>8)bdrag.moved=true}});
-addEventListener('pointerup',()=>{touch=null;if(bdrag)buildDrop()});
+cv.addEventListener('pointermove',e=>{if(TOUCH&&phoneMove(e))return;bmouse={x:e.clientX,y:e.clientY};if(touch){touch.x=e.clientX;touch.y=e.clientY}if(bdrag){bdrag.x=e.clientX;bdrag.y=e.clientY;if(Math.hypot(bdrag.x-bdrag.sx,bdrag.y-bdrag.sy)>8)bdrag.moved=true}});
+addEventListener('pointerup',e=>{if(TOUCH&&phoneUp(e))return;touch=null;if(bdrag)buildDrop()});
 // ---- drag a stacked word up or down on the spelling screen to change the order ----
 // SELECT a word: click it. Then Delete (or the Delete word button) removes just that word. Up/Down moves the selection.
 // EDIT the selected word: letters you type go into it, Backspace takes letters off its end
@@ -314,7 +319,7 @@ function openLevel(){
  for(let i=picks.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]]}g.picksLeft=1;g.picksTotal=1;   // one letter per level
  choices=picks.map(L=>{const o=g.pool.find(t=>t.ch===L);
   return {taken:false,letter:L,title:LETTERS[L].name,text:LETTERS[L].desc,tag:'Weapon + Boost'}});
- state='level'}
+ state='level';if(TOUCH)lockTaps(450)}
 function reroll(){if(g.rerolls>0&&g.picksLeft===g.picksTotal){g.rerolls--;g.rerollsUsed=(g.rerollsUsed||0)+1;beep(400,.08,'triangle',.05);openLevel()}}
 function pickChoice(i){ // you now take TWO of the three letters
  const c=choices[i];if(!c||c.taken)return;
@@ -348,7 +353,7 @@ function collectPickup(p){
  beep(780,.1,'sine',.06);setTimeout(()=>beep(1040,.12,'sine',.06),90)}
 function spawnEnemy(dd){
  if(!g.swarm||g.t>g.swarm.until){const a1=SR()*6.283;g.swarm={a1,a2:SR()<.5?a1+Math.PI*(.6+SR()*.8):null,until:g.t+14+SR()*10}}
- const sw=g.swarm,a=dd?SR()*6.283:SR()<.7?((sw.a2!=null&&SR()<.5)?sw.a2:sw.a1)+(SR()-.5)*1.1:SR()*6.283,d=dd||Math.hypot(W,H)/2+40;
+ const sw=g.swarm,a=dd?SR()*6.283:SR()<.7?((sw.a2!=null&&SR()<.5)?sw.a2:sw.a1)+(SR()-.5)*1.1:SR()*6.283,d=dd||Math.hypot(W,H)/2/VZ+40;
  // biggest number grows from 2 to 1000 over about 5 minutes (about 7 at 1:00, 24 at 2:00, 290 at 4:00)
  const top=Math.min(1000,Math.round(2*Math.exp(.0180*g.t)*(SR()<.4?1.3:1)));
  let v=Math.min(1000,1+Math.floor(Math.pow(SR(),1.2)*top));
@@ -371,7 +376,7 @@ function spawnEnemy(dd){
  g.enemies.push(e);
 }
 function spawnBoss(){
- const a=SR()*6.283,d=Math.hypot(W,H)/2+40;
+ const a=SR()*6.283,d=Math.hypot(W,H)/2/VZ+40;
  // A boss is just a HUGE number. These have many divisors, so they get many powers at once.
  g.bossN=(g.bossN||0)+1;const BV=[1260,2520,5040,10080,20160,50400],v=g.bossN<=BV.length?BV[g.bossN-1]:50400*(g.bossN-BV.length+1);
  const hp=(g.bossN===1?.35:.6*bossHpK(g.bossN))*(40+g.t*.5)*(1+Math.pow(Math.max(0,g.t-180)/300,2.3))*(1+Math.log10(v)/4)*(1+.4*(g.bossN-1)),b={x:g.x+Math.cos(a)*d,y:g.y+Math.sin(a)*d,v,hp,max:hp,sp:75,oh:0,cd:0,boss:1};
@@ -502,7 +507,7 @@ function kill(e){
 let TLOG=null;
 // Shared playtest sheet: paste the Google Apps Script web app URL here (see tools/sheets_logger.gs). Empty = do not send.
 const LOG_URL='https://script.google.com/macros/s/AKfycbzS0ELm5DOHo2K1XqrJ5DFHmf3kakq2tZCeC6vLIBx96kpqzfOsTP2IW_zPcD_9-qmb/exec';
-const BUILD='2027-01-01a';
+const BUILD='2027-01-01b';
 // Debug: open the game with ?debug at the end of the address. Then B spawns the next boss right away, and playtest logs are not sent.
 const DEBUG=typeof location!=='undefined'&&/[?&]debug\b/.test(location.search||'');
 function testerId(){try{let t=localStorage.getItem('wordsurv_tester');if(!t){t='t'+Math.random().toString(36).slice(2,8);localStorage.setItem('wordsurv_tester',t)}return t}catch(e){return 'anon'}}
@@ -556,7 +561,12 @@ function draw(){
  if(state==='start'){drawStart();return}
  if(state==='stats'){drawStats();return}
  if(state==='howto'){drawHowto();return}
- const cx=W/2,cy=H/2,sx=x=>cx+(x-g.x),sy=y=>cy+(y-g.y),T=g.t;
+ const sW=W,sH=H,TK=TOUCH?Math.max(1,.85/VZ):1,hudW=TOUCH?phoneHudH()/VZ:0;   // TK keeps small marks readable when the field is zoomed out
+ if(TOUCH){ctx.save();ctx.scale(VZ,VZ);W/=VZ;H/=VZ}   // from here to the top bar, W and H are the size of the part of the field you see
+ const cx=W/2,cy=TOUCH?(H+hudW)/2:H/2,sx=x=>cx+(x-g.x),sy=y=>cy+(y-g.y),T=g.t;
+ const offS=(dx,dy)=>TOUCH?Math.abs(dx)>cx-10||dy<hudW-cy+10||dy>H-cy-10:Math.abs(dx)>cx-10||Math.abs(dy)>cy-10;
+ const edgeK=(dx,dy,px,py)=>TOUCH?Math.min((cx-px*TK)/Math.abs(dx||1),(dy<0?cy-hudW-px*TK:H-cy-px*TK)/Math.abs(dy||1)):Math.min((cx-px)/Math.abs(dx||1),(cy-py)/Math.abs(dy||1));
+ const efs=e=>{const f=e.boss?64-10*(e.gen||0):fsz(e.v);return TOUCH?Math.max(f,14/VZ):f};
  ctx.save();if(g.hurt>0)ctx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
  // notebook paper: cream page, blue ruled lines, red margin lines, scrolling with you
  ctx.fillStyle='#f6efd9';ctx.fillRect(-20,-20,W+40,H+40);
@@ -580,7 +590,7 @@ function draw(){
  for(const q of g.trail){ctx.globalAlpha=q.t;ctx.fillStyle='#d4a800';ctx.beginPath();ctx.arc(sx(q.x),sy(q.y),6,0,6.283);ctx.fill()}ctx.globalAlpha=1;
  for(const q of g.gems){if(q.heart){ctx.fillStyle='#ff5a7a';ctx.font='bold 18px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.fillText('\u2665',sx(q.x),sy(q.y));continue}
   ctx.fillStyle='#1aa7b5';const r=3.5;ctx.fillRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2);ctx.strokeStyle='#2a2a2a';ctx.strokeRect(sx(q.x)-r,sy(q.y)-r,r*2,r*2)}
- if(g.t<5){ctx.fillStyle='#222';ctx.globalAlpha=Math.min(1,(5-g.t));ctx.font='16px "Patrick Hand",Georgia';ctx.textAlign='center';
+ if(g.t<5&&!TOUCH){ctx.fillStyle='#222';ctx.globalAlpha=Math.min(1,(5-g.t));ctx.font='16px "Patrick Hand",Georgia';ctx.textAlign='center';
   ctx.fillText('Move with WASD, arrows, or drag. Each word is a weapon: its first letter picks it, the rest boost it. How long can it last?',W/2,H/2+90);ctx.globalAlpha=1}
  for(const p of g.pickups){const px=sx(p.x),py=sy(p.y)+Math.sin(p.t*3)*4;
   if(px<-40||px>W+40||py<-40||py>H+40)continue;
@@ -602,36 +612,36 @@ function draw(){
  drawEmitters(cx,cy);
  ctx.textAlign='center';ctx.textBaseline='middle';
  
- for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${(e.boss?64-10*(e.gen||0):fsz(e.v))*pop}px "Patrick Hand",Georgia`;
+ for(const e of g.enemies){const pop=e.flash>0?1.25:1;ctx.font=`bold ${efs(e)*pop}px "Patrick Hand",Georgia`;
   const hurtK=e.max>0?Math.max(0,Math.min(1,1-e.hp/e.max)):0;   // 0 = full health, 1 = almost dead: the number fades toward the paper color
   const baseL=s.slow?36:Math.max(32,42-e.v*.03),sat=(s.slow?75:70)*(1-.75*hurtK),lit=baseL+(88-baseL)*hurtK;
   ctx.fillStyle=e.flash>0?'#111':`hsl(${s.slow?195:355-Math.min(Math.log10(e.v)/3,1)*95},${sat}%,${lit}%)`;
-  {const fill=ctx.fillStyle,fz=(e.boss?64-10*(e.gen||0):fsz(e.v))*pop,txt=String(e.v);
+  {const fill=ctx.fillStyle,fz=efs(e)*pop,txt=String(e.v);
    ctx.fillStyle='rgba(60,40,10,.16)';ctx.beginPath();ctx.ellipse(sx(e.x)+3,sy(e.y)+fz*.42,fz*.2*txt.length+6,fz*.09,0,0,6.283);ctx.fill();   // ground shadow
    ctx.lineJoin='round';ctx.lineWidth=2+fz/28;ctx.strokeStyle=`rgba(30,20,10,${.6-.35*hurtK})`;ctx.strokeText(txt,sx(e.x),sy(e.y));ctx.lineWidth=1;   // pencil outline (lighter when hurt)
    ctx.fillStyle=fill}
-  ctx.shadowColor=e.v>=30?ctx.fillStyle:'transparent';ctx.shadowBlur=e.v>=30?10:0;ctx.fillText(e.v,sx(e.x),sy(e.y));ctx.shadowBlur=0;
-  if(e.ab){ring(sx(e.x),sy(e.y),er(e)+8,'#c08000',2,.9);ctx.font='bold 12px "Patrick Hand",Georgia';ctx.fillStyle='#8a5a00';
-   ctx.fillText(e.ab.map(d=>ABIL[d].s).join(' '),sx(e.x),sy(e.y)+er(e)+16);
+  ctx.shadowColor=e.v>=30&&!TOUCH?ctx.fillStyle:'transparent';ctx.shadowBlur=e.v>=30&&!TOUCH?10:0;ctx.fillText(e.v,sx(e.x),sy(e.y));ctx.shadowBlur=0;
+  if(e.ab){ring(sx(e.x),sy(e.y),er(e)+8,'#c08000',2,.9);ctx.font='bold '+12*TK+'px "Patrick Hand",Georgia';ctx.fillStyle='#8a5a00';
+   ctx.fillText(e.ab.map(d=>ABIL[d].s).join(' '),sx(e.x),sy(e.y)+er(e)+8+8*TK);
    if(e.ab.includes(9))ring(sx(e.x),sy(e.y),110,'#2a9a2a',1.5,.35)}
   if(e.kind==='run')ring(sx(e.x),sy(e.y),er(e)+3,'#d4a800',2,.9);
   if(e.kind==='tank')ring(sx(e.x),sy(e.y),er(e)+4,'#666',4,.8);
   if(e.boss){ring(sx(e.x),sy(e.y),er(e)+6+Math.sin(T*8)*3,'#f33',3,.9);
    const bw2=90;ctx.fillStyle='#000a';ctx.fillRect(sx(e.x)-bw2/2,sy(e.y)-er(e)-18,bw2,6);ctx.fillStyle='#f55';ctx.fillRect(sx(e.x)-bw2/2,sy(e.y)-er(e)-18,bw2*Math.max(0,e.hp)/e.max,6)}}
  for(const e of g.enemies){if(!e.boss||e.gen>1)continue;const dx=e.x-g.x,dy=e.y-g.y;   // arrow pointing to an off-screen boss
-  if(Math.abs(dx)>cx-10||Math.abs(dy)>cy-10){const k=Math.min((cx-30)/Math.abs(dx||1),(cy-60)/Math.abs(dy||1)),a=Math.atan2(dy,dx);
-   ctx.save();ctx.translate(cx+dx*k,cy+dy*k);ctx.rotate(a);ctx.fillStyle='#d02020';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore()}}
+  if(offS(dx,dy)){const k=edgeK(dx,dy,30,60),a=Math.atan2(dy,dx);
+   ctx.save();ctx.translate(cx+dx*k,cy+dy*k);ctx.rotate(a);ctx.scale(TK,TK);ctx.fillStyle='#d02020';ctx.beginPath();ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-10,11);ctx.closePath();ctx.fill();ctx.restore()}}
  for(const p of g.pickups){const dx=p.x-g.x,dy=p.y-g.y;   // small gold arrows to pickups that are off-screen
-  if(Math.abs(dx)>cx-10||Math.abs(dy)>cy-10){const k=Math.min((cx-26)/Math.abs(dx||1),(cy-58)/Math.abs(dy||1)),a=Math.atan2(dy,dx);
-   ctx.save();ctx.translate(cx+dx*k,cy+dy*k);ctx.rotate(a);ctx.fillStyle='#c08000';ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.restore();
+  if(offS(dx,dy)){const k=edgeK(dx,dy,26,58),a=Math.atan2(dy,dx);
+   ctx.save();ctx.translate(cx+dx*k,cy+dy*k);ctx.rotate(a);ctx.scale(TK,TK);ctx.fillStyle='#c08000';ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.restore();
    // say what it is, just inside the arrow: the letter, ? for a hint, or the reroll sign
-   const lx=cx+dx*k-Math.cos(a)*26,ly=cy+dy*k-Math.sin(a)*26;
-   ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(lx,ly,14,0,6.283);ctx.fill();ctx.restore();
-   if(p.kind==='letter')tileLetter(p.ch,lx,ly,20);
-   else{ctx.save();ctx.font='bold 18px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#3a2a10';
+   const lx=cx+dx*k-Math.cos(a)*26*TK,ly=cy+dy*k-Math.sin(a)*26*TK;
+   ctx.save();ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.arc(lx,ly,14*TK,0,6.283);ctx.fill();ctx.restore();
+   if(p.kind==='letter')tileLetter(p.ch,lx,ly,20*TK);
+   else{ctx.save();ctx.font='bold '+18*TK+'px "Patrick Hand",Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#3a2a10';
     ctx.fillStyle=p.kind==='hint'?'#5aa8ff':'#6fe06f';const sym=p.kind==='hint'?'?':'\u21bb';ctx.strokeText(sym,lx,ly);ctx.fillText(sym,lx,ly);ctx.restore()}}}
  drawCrossword(cx,cy);
- ctx.font='bold 16px "Patrick Hand",Georgia';
+ const fxF='bold '+16*TK+'px "Patrick Hand",Georgia';ctx.font=fxF;
  for(const f of g.fx){
   if(f.beam){ctx.globalAlpha=Math.max(0,f.t/f.max);ctx.lineCap='round';ctx.strokeStyle='#3a1020';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ff4a6a';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(sx(f.x1),sy(f.y1));ctx.lineTo(sx(f.x2),sy(f.y2));ctx.stroke();ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1;continue}
    if(f.arc){const k=1-f.t/f.max;ctx.save();ctx.globalAlpha=1-k;ctx.lineCap='round';ctx.strokeStyle='#3a1a10';ctx.lineWidth=14;ctx.beginPath();ctx.arc(sx(f.x),sy(f.y),f.r*(.7+.3*k),f.a-1.05,f.a+1.05);ctx.stroke();ctx.strokeStyle='#ff6a4a';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle='#ffe0d0';ctx.lineWidth=2.5;ctx.stroke();ctx.restore();continue}
@@ -639,18 +649,20 @@ function draw(){
   if(f.ring){const k=1-f.t/f.max;ring(sx(f.x),sy(f.y),f.r*k,f.col,4,1-k);continue}
   if(f.whip){const k=1-f.t/f.max;ctx.globalAlpha=(1-k)*.7;ctx.fillStyle='#555';ctx.beginPath();
    ctx.ellipse(sx(f.x)+f.side*80,sy(f.y),80*(.3+k*.7),12+k*14,0,0,6.283);ctx.fill();ctx.globalAlpha=1;continue}
-  if(f.dmg){ctx.font='bold 12px "Patrick Hand",Georgia';ctx.fillStyle='#222';ctx.fillText(f.txt,sx(f.x),sy(f.y-(.3-f.t)*50));ctx.font='bold 16px "Patrick Hand",Georgia';continue}
+  if(f.dmg){ctx.font='bold '+12*TK+'px "Patrick Hand",Georgia';ctx.fillStyle='#222';ctx.fillText(f.txt,sx(f.x),sy(f.y-(.3-f.t)*50));ctx.font=fxF;continue}
+  if(TOUCH&&isNote(f))continue;   // big news goes under the top bar, not over your crossword
   ctx.fillStyle=f.bad?'#d02020':f.good?'#1a70c8':f.crit?'#c020a0':'#a06800';ctx.fillText(f.txt,sx(f.x),sy(f.y-(.4-f.t)*40))}
- const bw=80,hy=cy+g.boardHalfH+8;ctx.fillStyle='#000a';ctx.fillRect(cx-bw/2,hy,bw,6);
- ctx.fillStyle='#5c5';ctx.fillRect(cx-bw/2,hy,bw*g.hp/s.maxHp,6);
+ const bw=80*TK,hy=cy+g.boardHalfH+8;ctx.fillStyle='#000a';ctx.fillRect(cx-bw/2,hy,bw,6*TK);
+ ctx.fillStyle='#5c5';ctx.fillRect(cx-bw/2,hy,bw*g.hp/s.maxHp,6*TK);
  const vg=ctx.createRadialGradient(cx,cy,Math.min(W,H)*.45,cx,cy,Math.hypot(W,H)*.6);vg.addColorStop(0,'rgba(70,45,10,0)');vg.addColorStop(1,'rgba(70,45,10,.3)');ctx.fillStyle=vg;ctx.fillRect(-10,-10,W+20,H+20);   // soft darker page edges
- drawHUD();
- if(touch){ring(touch.sx,touch.sy,40,'#fff',1,.3);ring(touch.x,touch.y,14,'#fff',1,.3)}
+ if(TOUCH){ctx.restore();ctx.restore();W=sW;H=sH;ctx.save();phoneHUD()}else drawHUD();
+ if(touch&&!TOUCH){ring(touch.sx,touch.sy,40,'#fff',1,.3);ring(touch.x,touch.y,14,'#fff',1,.3)}
  ctx.restore();
  if(g.hurt>0){ctx.fillStyle=`rgba(255,0,0,${Math.min(.3,g.hurt*1.1)})`;ctx.fillRect(0,0,W,H)}
  if(state==='play'&&!paused&&g.hp<s.maxHp*.3){ctx.strokeStyle=`rgba(220,0,0,${.35+.3*Math.sin(g.t*8)})`;ctx.lineWidth=14;ctx.strokeRect(7,7,W-14,H-14);ctx.lineWidth=1}   // low health warning
- ctx.fillStyle='#555';ctx.font='12px "Patrick Hand",Georgia';ctx.textAlign='right';ctx.fillText('P pause   M '+(muted?'unmute':'mute'),W-10,H-10);
- if(state==='play'&&paused){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 40px "Patrick Hand",Georgia';
+ if(!TOUCH){ctx.fillStyle='#555';ctx.font='12px "Patrick Hand",Georgia';ctx.textAlign='right';ctx.fillText('P pause   M '+(muted?'unmute':'mute'),W-10,H-10)}
+ if(state==='play'&&paused&&TOUCH)phonePause();
+ else if(state==='play'&&paused){ctx.fillStyle='#000a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 40px "Patrick Hand",Georgia';
   ctx.fillText('Paused',W/2,H/2-10);ctx.font='16px "Patrick Hand",Georgia';ctx.fillText('Press P or click to continue',W/2,H/2+30);legend();pauseLetters()}
  if(state==='level')drawLevel();
  if(state==='dead')drawEnd();
@@ -1033,25 +1045,26 @@ function undoB(){if(!bhist.length)return;wb=bhist.pop();bsel={};bFitIfNeeded()}
 function looseIdx(){const used=new Set(Object.values(wb)),r=[];g.pool.forEach((t,i)=>{if(!used.has(i))r.push(i)});return r}
 // new letters wait on the grid below your crossword, one square apart so they never touch
 function layoutLoose(b,list){
- const bb=bBounds(b),perRow=Math.max(6,Math.min(10,Math.ceil((bb.x1-bb.x0+1)/2)+1)),y0=bEmpty(b)?3:bb.y1+3;
+ const bb=bBounds(b),perRow=Math.max(TOUCH&&!sideW()?4:6,Math.min(10,Math.ceil((bb.x1-bb.x0+1)/2)+1)),y0=bEmpty(b)?3:bb.y1+(TOUCH?2:3);
  list.forEach((idx,n)=>{b[bk(bb.x0+(n%perRow)*2,y0+Math.floor(n/perRow)*2)]=idx})}
-function parkFree(b){const bb=bBounds(b),y0=bb.y1+3,nb=[[1,0],[-1,0],[0,1],[0,-1]];
+function parkFree(b){const bb=bBounds(b),y0=bb.y1+(TOUCH?2:3),nb=[[1,0],[-1,0],[0,1],[0,-1]];
  for(let r=0;r<80;r++)for(let c=0;c<12;c++){const x=bb.x0+c*2,y=y0+r*2;if(b[bk(x,y)]===undefined&&!nb.some(d=>b[bk(x+d[0],y+d[1])]!==undefined))return {x,y}}
  return {x:bb.x0,y:y0+200}}
-function openSpell(){g.prevScore=scoreBoard(g.board);wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';bFit();state='spell'}
-function bAreaH(){return H-78}
-function bPanelW(){return W>=760?Math.min(330,Math.round(W*.3)):0}
+function openSpell(){g.prevScore=scoreBoard(g.board);wb=cloneB(g.board);layoutLoose(wb,looseIdx());bsel={};bdrag=null;bhist=[];bSeen={};msg='';binfo=null;bFit();state='spell'}
+function bTop(){return TOUCH&&!sideW()?PH_TOP:0}
+function bAreaH(){return TOUCH?H-bTop()-(sideW()?0:PH_BOT):H-78}
+function bPanelW(){if(TOUCH)return sideW();return W>=760?Math.min(330,Math.round(W*.3)):0}
 function bAreaW(){return W-bPanelW()}
-function bFit(){const bb=bBounds(wb),cols=Math.max(12,bb.x1-bb.x0+1+6),rows=Math.max(8,bb.y1-bb.y0+1+6);
+function bFit(){if(TOUCH){phoneFit();return}const bb=bBounds(wb),cols=Math.max(12,bb.x1-bb.x0+1+6),rows=Math.max(8,bb.y1-bb.y0+1+6);
  bcam.cs=Math.max(22,Math.min(64,bAreaW()/cols,bAreaH()/rows));bcam.ccx=(bb.x0+bb.x1)/2;bcam.ccy=(bb.y0+bb.y1)/2}
-function bCell(x,y){return {cx:bAreaW()/2+(x-bcam.ccx)*bcam.cs,cy:bAreaH()/2+(y-bcam.ccy)*bcam.cs}}
-function bPx(px,py){return {x:Math.round((px-bAreaW()/2)/bcam.cs+bcam.ccx),y:Math.round((py-bAreaH()/2)/bcam.cs+bcam.ccy)}}
-function bFitIfNeeded(){const m=1.1*bcam.cs;for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>bAreaW()-m||c.cy<m||c.cy>bAreaH()-m*.4){bFit();return}}}
-function bApart(){const r=bReady(),w=Math.min(130,r.x-14);return {x:r.x-w-10,y:r.y+6,w,h:40}}
-function bHintR(){const r=bReady(),w=Math.min(110,bAreaW()-r.x-r.w-14);return {x:r.x+r.w+10,y:r.y+6,w,h:40}}
-function overBtn(x,y){return inR(bReady(),x,y)||inR(bApart(),x,y)||(g.hints>0&&inR(bHintR(),x,y))}
+function bCell(x,y){return {cx:bAreaW()/2+(x-bcam.ccx)*bcam.cs,cy:bTop()+bAreaH()/2+(y-bcam.ccy)*bcam.cs}}
+function bPx(px,py){return {x:Math.round((px-bAreaW()/2)/bcam.cs+bcam.ccx),y:Math.round((py-bTop()-bAreaH()/2)/bcam.cs+bcam.ccy)}}
+function bFitIfNeeded(){if(TOUCH){phoneFitIfNeeded();return}const m=1.1*bcam.cs;for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>bAreaW()-m||c.cy<m||c.cy>bAreaH()-m*.4){bFit();return}}}
+function bApart(){if(TOUCH)return phoneBuildBtns().apart;const r=bReady(),w=Math.min(130,r.x-14);return {x:r.x-w-10,y:r.y+6,w,h:40}}
+function bHintR(){if(TOUCH)return phoneBuildBtns().hint;const r=bReady(),w=Math.min(110,bAreaW()-r.x-r.w-14);return {x:r.x+r.w+10,y:r.y+6,w,h:40}}
+function overBtn(x,y){if(TOUCH)return y<bTop()||y>bTop()+bAreaH()||x>bAreaW();return inR(bReady(),x,y)||inR(bApart(),x,y)||(g.hints>0&&inR(bHintR(),x,y))}
 function apartB(){if(bEmpty(wb))return;snap();const all=Object.values(wb).sort((a,b)=>a-b);wb={};layoutLoose(wb,all);bsel={};bFit();msg=''}
-function bReady(){const w=Math.min(190,bAreaW()-40);return {x:bAreaW()/2-w/2,y:H-66,w,h:52}}
+function bReady(){if(TOUCH)return phoneBuildBtns().ready;const w=Math.min(190,bAreaW()-40);return {x:bAreaW()/2-w/2,y:H-66,w,h:52}}
 // the part of your grid that will go into the game: real words that are all connected (the biggest group)
 function playableOf(b){
  let cur=cloneB(b);const conf=new Set(Object.values(g.board));
@@ -1090,8 +1103,9 @@ function buildPointerDown(px,py,btn){
  if(btn===0&&inR(bReady(),px,py)){confirmB();return}
  if(btn===0&&inR(bApart(),px,py)){apartB();return}
  if(btn===0&&g.hints>0&&inR(bHintR(),px,py)){hintB();return}
- const c=bPx(px,py),k=bk(c.x,c.y),idx=wb[k];
- if(btn===0&&idx!==undefined&&py<bAreaH()+20){
+ if(TOUCH){if(inR(phoneBuildBtns().undo,px,py)){undoB();return}if(overBtn(px,py))return}
+ const c=TOUCH?phonePick(px,py):bPx(px,py),k=bk(c.x,c.y),idx=wb[k];if(TOUCH)binfo=idx===undefined?null:idx;
+ if(btn===0&&idx!==undefined&&(TOUCH||py<bAreaH()+20)){
   if(bsel[k]){bdrag={mode:'group',anchor:c,x:px,y:py,sx:px,sy:py,moved:false};return}
   bsel={};bdrag={mode:'tile',key:k,idx,from:c,x:px,y:py,sx:px,sy:py,moved:false};return}
  bdrag={mode:'box',btn,x:px,y:py,sx:px,sy:py,moved:false}}
@@ -1103,6 +1117,7 @@ function buildDrop(){
   bsel={};for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx>=x0&&c.cx<=x1&&c.cy>=y0&&c.cy<=y1)bsel[k]=1}
   return}
  if(!d.moved)return;
+ if(TOUCH&&d.mode==='tile')d.y-=dragLift(d);
  if(overBtn(d.x,d.y))return;                      // let go on the button: nothing moves
  const c=bPx(d.x,d.y);
  if(d.mode==='tile'){
@@ -1119,26 +1134,27 @@ function drawSpell(){
  // the grid paper fills the screen
  ctx.fillStyle='#f3ebd0';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='rgba(110,140,185,.38)';ctx.lineWidth=1;ctx.beginPath();
- const gx0=((bAreaW()/2+(-.5-bcam.ccx)*cs)%cs+cs)%cs,gy0=((AH/2+(-.5-bcam.ccy)*cs)%cs+cs)%cs;
+ const gx0=((bAreaW()/2+(-.5-bcam.ccx)*cs)%cs+cs)%cs,gy0=((bTop()+AH/2+(-.5-bcam.ccy)*cs)%cs+cs)%cs;
  for(let x=gx0;x<W;x+=cs){ctx.moveTo(Math.round(x)+.5,0);ctx.lineTo(Math.round(x)+.5,H)}
  for(let y=gy0;y<H;y+=cs){ctx.moveTo(0,Math.round(y)+.5);ctx.lineTo(W,Math.round(y)+.5)}
  ctx.stroke();
  ctx.fillStyle='rgba(70,52,24,.6)';ctx.font=fnt(N?13:15);ctx.textAlign='center';ctx.textBaseline='middle';
- fit1c('Drag letters. Right-drag to pick a group. Only green words go into the game.',bAreaW()/2,20,bAreaW()-20);
+ if(!TOUCH)fit1c('Drag letters. Right-drag to pick a group. Only green words go into the game.',bAreaW()/2,20,bAreaW()-20);
  const P=playableOf(wb),SB=boardStates(wb,P),st=SB.st,F=boardFactors(P,SCORE_MODE);
  // look up new words only after they stop changing
  const now=performance.now(),present={};
  SB.R.words.forEach(w=>{present[w.w]=1;if(bSeen[w.w]===undefined)bSeen[w.w]=now;else if(now-bSeen[w.w]>700&&wordState(w.w)==='wait')ensureDef(w.w)});
  for(const w in bSeen)if(!present[w])delete bSeen[w];
- const dragging=bdrag&&bdrag.moved?bdrag:null;
+ const dragging=bdrag&&bdrag.moved?(TOUCH&&bdrag.mode==='tile'?Object.assign({},bdrag,{y:bdrag.y-dragLift(bdrag)}):bdrag):null;
  for(const k in wb){
   if(dragging&&((dragging.mode==='tile'&&dragging.key===k)||(dragging.mode==='group'&&bsel[k])))continue;
   const p=bxy(k),c=bCell(p[0],p[1]),t=g.pool[wb[k]],s0=st[k];
   const glow=s0==='ok'?'#4fbf5f':s0==='bad'?'#d84a4a':s0==='wait'?'#e0a000':s0==='off'?'#9a9a9a':null;
   tileBox(c.cx-sz/2,c.cy-sz/2,sz,sz,1,glow);tileLetter(t.ch,c.cx,c.cy-1,sz*.62);
-  if(s0==='ok'&&F.f[k]/F.bm>1.05&&sz>=32){const f=F.f[k]/F.bm,label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8,bh=Math.max(13,sz*.34);
+  if(s0==='ok'&&F.f[k]/F.bm>1.05&&sz>=(TOUCH?46:32)){const f=F.f[k]/F.bm,label='x'+(Math.abs(f-Math.round(f))<.05?Math.round(f):f.toFixed(1));ctx.save();ctx.font=fnt(Math.max(9,sz*.28),true);const tw=ctx.measureText(label).width+8,bh=Math.max(13,sz*.34);
    ctx.fillStyle='#ffd34a';rr(c.cx+sz/2-tw+2,c.cy-sz/2-4,tw,bh,6);ctx.fill();ctx.strokeStyle='#8a6a2a';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,c.cx+sz/2-tw/2+2,c.cy-sz/2-4+bh/2+1);ctx.restore()}
   if(bsel[k]){ctx.save();ctx.fillStyle='rgba(70,130,255,.22)';rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.fill();ctx.setLineDash([5,4]);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2.5;rr(c.cx-sz/2,c.cy-sz/2,sz,sz,8);ctx.stroke();ctx.restore()}}
+ if(TOUCH)phoneBuildUI(P,SB,F);
  // what you are dragging
  if(dragging){
   if(dragging.mode==='tile'){
@@ -1155,6 +1171,7 @@ function drawSpell(){
   else if(dragging.mode==='box'){
    const x0=Math.min(dragging.sx,dragging.x),y0=Math.min(dragging.sy,dragging.y),w=Math.abs(dragging.x-dragging.sx),h=Math.abs(dragging.y-dragging.sy);
    ctx.save();ctx.fillStyle='rgba(70,130,255,.16)';ctx.fillRect(x0,y0,w,h);ctx.strokeStyle='#3a78e0';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(x0,y0,w,h);ctx.restore()}}
+ if(TOUCH)return;
  // your words and what they mean, on the far side
  const pw=bPanelW();
  if(pw){const px=W-pw;ctx.fillStyle='#fbf6e4';ctx.fillRect(px,0,pw,H);ctx.fillStyle='#e58f8a';ctx.fillRect(px+30,0,2,H);ctx.fillStyle='rgba(60,40,10,.25)';ctx.fillRect(px,0,3,H);
@@ -1225,7 +1242,7 @@ function pillRow(items,y,size){
  const gap=6;let tot=0;items.forEach(it=>{it.w=pillW(it.t,size);tot+=it.w});tot+=gap*(items.length-1);
  let x=Math.max(4,(W-tot)/2);items.forEach(it=>{pill(it.t,x,y,{size,bg:it.bg,fg:it.fg,border:it.border});x+=it.w+gap})}
 function rowButtons(n,yBottom){
- const pad=10,gap=8,N=W<720,cols=(N&&n>3)?Math.ceil(n/2):n,rows=Math.ceil(n/cols),bh=N?42:46;
+ const pad=10,gap=8,N=TOUCH?W<560:W<720,cols=(N&&n>3)?Math.ceil(n/2):n,rows=Math.ceil(n/cols),bh=N?42:46;
  const bw=Math.min(150,(W-2*pad-(cols-1)*gap)/cols),rects=[];
  for(let i=0;i<n;i++){const r=Math.floor(i/cols),c=i%cols,inRow=Math.min(cols,n-r*cols),x0=(W-(inRow*bw+(inRow-1)*gap))/2;
   rects.push({x:x0+c*(bw+gap),y:yBottom-rows*bh-(rows-1)*gap+r*(bh+gap),w:bw,h:bh})}
@@ -1235,6 +1252,7 @@ function fit1c(t,x,y,maxW){ctx.textAlign='center';fit1(t,x,y,maxW)}
 // ---------- the typing screen ----------
 // ---------- start screen ----------
 function startLayout(){
+ if(TOUCH)return phoneStartLayout();
  const N=W<720,pad=10,daily=isDaily(),o={N,daily};let y=N?6:8;
  o.titleY=y+(N?22:26);y+=N?46:58;
  const tw=Math.min(200,(W-2*pad-8)/2),tx=(W-(2*tw+8))/2;o.tabs=[{x:tx,y,w:tw,h:34},{x:tx+tw+8,y,w:tw,h:34}];y+=42;
@@ -1262,6 +1280,7 @@ function startClick(px,py){
  if(S.keys)for(let i=0;i<26;i++)if(inR(S.keys[i],px,py)){if(startL.length<3)startL.push(ALPHA[i]);return}
  const b=S.btns.findIndex(r=>inR(r,px,py));if(b>=0)startAction(startNames()[b])}
 function drawStart(){
+ if(TOUCH){phoneStart();return}
  const S=startLayout(),N=S.N,daily=S.daily;
  chalkTitle('Word Survivors',W/2,S.titleY,N?30:40);
  // mode tabs
@@ -1301,12 +1320,14 @@ function drawStart(){
 
 // ---------- level-up screen ----------
 function levelLayout(){
+ if(TOUCH)return phoneLevelLayout();
  const N=W<720,pad=8,gap=N?8:16,cw=Math.min(210,(W-2*pad-2*gap)/3),ch=N?236:250,x0=(W-(3*cw+2*gap))/2,y=Math.max(70,H/2-ch/2-30);
  const cards=[0,1,2].map(i=>({x:x0+i*(cw+gap),y,w:cw,h:ch}));
  return {N,cards,reroll:{x:W/2-80,y:y-46,w:160,h:34},titleY:Math.max(30,y-70),trayTop:y+ch+34}}
 function cardRects(){return levelLayout().cards}
 function cardAt(px,py){return cardRects().findIndex(r=>inR(r,px,py))}
 function drawLevel(){
+ if(TOUCH){phoneLevel();return}
  const Lv=levelLayout(),N=Lv.N;
  ctx.fillStyle='rgba(20,14,6,.72)';ctx.fillRect(0,0,W,H);
  chalkTitle('Level up!  Pick a letter',W/2,Lv.titleY,N?26:34);
@@ -1337,11 +1358,7 @@ function drawLevel(){
 // ---------- end screen ----------
 function endBtns(){return rowButtons(4,H-12)}
 function saveLogAgain(){try{const all=JSON.parse(localStorage.getItem('wordsurv_logs')||'[]');if(all.length)tlogDownload(all[all.length-1]);g.logSaved=performance.now()}catch(e){}}
-function drawEnd(){
- const N=W<720;ctx.fillStyle='rgba(20,14,6,.82)';ctx.fillRect(0,0,W,H);
- chalkTitle('Your word fell apart',W/2,N?30:38,N?28:36);
- ctx.font=fnt(N?14:17);ctx.fillStyle='#d9d2bd';ctx.textAlign='center';ctx.textBaseline='middle';
- fit1((isDaily()?'Daily #'+dayNum()+'   |   ':'')+'Your last words: '+(g.words.join(' + ')||'none'),W/2,N?58:72,W-16);
+function endRows(){
  const c=g.cur,p=g.prev||{},pb=p.bestRun;
  const rows=[
   ['Time survived',fmtT(c.t),pb?fmtT(pb.t):'-',!pb||c.t>pb.t],
@@ -1352,6 +1369,14 @@ function drawEnd(){
   ['Biggest number',c.bigKill||'-',p.bigKill||'-',c.bigKill>(p.bigKill||0)],
   ['Longest word',c.longestW?c.longestW+' ('+c.longestLen+')':'-',p.longest?p.longest.w+' ('+p.longest.len+')':'-',c.longestLen>(p.longest?p.longest.len:0)],
   ['Best scoring word',c.bestW?c.bestW+' = '+c.bestS:'-',p.bestWord?p.bestWord.w+' = '+p.bestWord.score:'-',c.bestS>(p.bestWord?p.bestWord.score:0)]];
+ return rows}
+function drawEnd(){
+ if(TOUCH){phoneEnd();return}
+ const N=W<720;ctx.fillStyle='rgba(20,14,6,.82)';ctx.fillRect(0,0,W,H);
+ chalkTitle('Your word fell apart',W/2,N?30:38,N?28:36);
+ ctx.font=fnt(N?14:17);ctx.fillStyle='#d9d2bd';ctx.textAlign='center';ctx.textBaseline='middle';
+ fit1((isDaily()?'Daily #'+dayNum()+'   |   ':'')+'Your last words: '+(g.words.join(' + ')||'none'),W/2,N?58:72,W-16);
+ const rows=endRows();
  const cw=Math.min(W-16,680),cx=(W-cw)/2,top=N?80:92,rh=N?30:34,hh=rows.length*rh+34;
  paperCard(cx,top,cw,hh,{lines:rh,margin:10});
  const x1=cx+18,x2=cx+cw*(N?.40:.36),x3=cx+cw*(N?.70:.68);
@@ -1375,14 +1400,18 @@ function doShare(){
  if(navigator.share&&('ontouchstart' in window))navigator.share({text:txt}).then(ok,copy);else copy()}
 
 // ---------- records screen ----------
-function drawStats(){
- const N=W<720;chalkTitle('Your records',W/2,N?30:40,N?28:36);
+function statRows(){
  const b=LS.bestRun,D=LS.daily&&LS.daily.date===dayKey()?LS.daily:null;
  const rows=[['Runs played',LS.runs],['Total time played',fmtT(LS.time)],['Numbers killed',LS.kills],['Bosses defeated',LS.bosses],['Words spelled',LS.words],['Biggest number killed',LS.bigKill||'-'],
   ['Best run',b?fmtT(b.t)+' | '+b.bosses+' bosses | level '+b.level+' | score '+b.score:'-'],
   ['Longest word',LS.longest?LS.longest.w+' ('+LS.longest.len+' letters)':'-'],
   ['Best scoring word',LS.bestWord?LS.bestWord.w+' = '+LS.bestWord.score+' points':'-'],
   ['Today\'s daily (#'+dayNum()+')',D&&D.best?fmtT(D.best.t)+' | '+D.best.bosses+' bosses | score '+D.best.score+' | tries '+D.plays:'not played yet']];
+ return rows}
+function drawStats(){
+ if(TOUCH){phoneStats();return}
+ const N=W<720;chalkTitle('Your records',W/2,N?30:40,N?28:36);
+ const rows=statRows();
  const cw=Math.min(W-16,680),cx=(W-cw)/2,top=N?62:78,rh=N?34:38;
  paperCard(cx,top,cw,rows.length*rh+16,{lines:rh,margin:10});
  rows.forEach((r,i)=>{const y=top+8+i*rh+rh/2;ctx.textAlign='left';ctx.textBaseline='middle';
@@ -1401,10 +1430,17 @@ const HOWTO=[
  {t:'Connections are power',l:['A letter in two words gets a bigger x number. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Press Hint (?) to add the best word to your crossword for you.'],grid:['.P.','BOW','.O.','.L.'],hl:[[1,1]]},
  {t:'Big numbers and bosses',l:['Multiples of 10 get special powers (2 is fast, 7 dashes, 9 poisons...).','Bosses are HUGE numbers, like 1260. They get faster the longer they live.','Gold arrows at the edge point to hints (?), rerolls and free letters.'],demo:['BOSS']},
  {t:'Daily challenge',l:['Everybody gets the same starting word each day.','Play it, then press Share to send your score to friends.','Your bests are saved in this browser. Beat them!'],demo:['DAY']}];
+// the same pages for phones and tablets, where there are no keys
+if(TOUCH){const L=(i,l)=>{HOWTO[i].l=l};
+ L(0,['Your hero is a crossword in the middle of the screen. It shoots by itself.','Put a finger anywhere and drag to move.','If a number touches ANY of your letters, you lose health. Small, tight crosswords are hard to hit!','Kill numbers to drop gems. Collect gems to level up.']);
+ L(2,['New letters wait on the grid below your crossword. Drag them next to your words.','Tap a letter to see what it does. Drag across empty squares to pick a group, then drag the group. Use two fingers to zoom.','Tap Ready. Only real words that connect (green) go into the game. The rest wait for your next level-up.']);
+ L(3,['A letter in two words gets a bigger x number. Here the O is in BOW and POOL.','A board with more words and more links gets a bonus on everything.','Tap Hint to add the best word to your crossword for you.']);
+ L(5,['Everybody gets the same starting word each day.','Play it, then tap Share to send your score to friends.','Your bests are saved in this browser. Beat them!'])}
 function openHowto(back){howPage=0;howBack=back||'start';state='howto'}
 function closeHowto(){try{localStorage.setItem('wordsurv_seen','1')}catch(e){}state=howBack==='play'?'play':'start'}
-function howBtns(){const N=W<720,y=H-12-44;return {prev:{x:W/2-190,y,w:110,h:44},next:{x:W/2+80,y,w:110,h:44},skip:{x:W/2-55,y,w:110,h:44}}}
+function howBtns(){if(TOUCH)return phoneHowBtns();const N=W<720,y=H-12-44;return {prev:{x:W/2-190,y,w:110,h:44},next:{x:W/2+80,y,w:110,h:44},skip:{x:W/2-55,y,w:110,h:44}}}
 function drawHowto(){
+ if(TOUCH){phoneHowto();return}
  const N=W<720,pg=HOWTO[howPage],cw=Math.min(W-16,620),cx=(W-cw)/2,top=N?70:84,hh=Math.min(H-170,N?420:380);
  chalkTitle(pg.t,W/2,N?32:42,N?28:36);
  paperCard(cx,top,cw,hh,{lines:26,margin:10});
@@ -1423,7 +1459,7 @@ function howClick(px,py){const hb=howBtns();
  if(inR(hb.next,px,py)||true){if(howPage>=HOWTO.length-1)closeHowto();else howPage++}}
 
 // ---------- in-game top bar and notes ----------
-function pauseRect(){return {x:W-40,y:(W<720?58:50),w:32,h:32}}
+function pauseRect(){if(TOUCH)return phonePauseRect();return {x:W-40,y:(W<720?58:50),w:32,h:32}}
 function drawHUD(){
  const N=W<720,bh=N?56:44,right=W-8;
  ctx.fillStyle='#4a3018';ctx.fillRect(0,0,W,bh);ctx.fillStyle='#6b4a28';ctx.fillRect(0,bh-3,W,3);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,bh,W,3);
@@ -1454,11 +1490,252 @@ function pauseLetters(){
  ctx.fillText('YOUR LETTERS',xL,Math.max(60,H*.1));
  const uniq=[...new Set(g.sel.map(i=>g.pool[i].ch))];uniq.slice(0,12).forEach((c,k)=>{const y=Math.max(60,H*.1)+20+k*(N?18:20),n=g.sel.filter(i=>g.pool[i].ch===c).length;
   ctx.fillStyle=LETTERS[c].c;ctx.font=fnt(N?12:14);fit1(c+(n>1?' x'+n:'')+'  '+LETTERS[c].name+': '+LETTERS[c].desc,xL,y,N?W-20:W*.46)})}
+// ================= PHONE LAYOUT (phones and tablets only: nothing here runs on a computer) =================
+function shortH(){return H<560&&W>H}                       // a phone held sideways
+function sideW(){return W>H?Math.round(Math.max(236,Math.min(340,W*.33))):0}   // sideways, the build screen keeps its buttons in a side panel
+const PH_TOP=98,PH_BOT=124;                                // upright, the build screen has a strip on top and buttons below
+// ---- once per frame: follow screen size changes (Safari's bars, turning the phone) and ease the zoom ----
+function phoneFrame(dt){
+ if(W!==innerWidth||H!==innerHeight){fit();touch=null;bdrag=null;if(state==='spell')bFit()}
+ const z=phoneZoom();VZ+=(z-VZ)*Math.min(1,dt*4);if(Math.abs(z-VZ)<.002)VZ=z}
+// zoom so the whole crossword fits with open space on every side, so you can see numbers coming
+function phoneZoom(){
+ let hw=17;for(const l of g.lets)hw=Math.max(hw,Math.abs(l.dx)+17);
+ const aw=W/2,ah=(H-phoneHudH())/2,room=150;
+ return Math.max(.36,Math.min(1,W/570,2*ah/470,aw/(hw+room),ah/(g.boardHalfH+room)))}
+// ---- fingers ----
+const pts=new Map();let pinch=null,tapLock=0,wantShare=false,binfo=null;
+function lockTaps(ms){tapLock=performance.now()+ms;touch=null}   // a popup that just opened ignores taps for a moment, so steering does not press its buttons
+function phoneDown(e,px,py){
+ for(const [id,q] of pts)if(performance.now()-q.t>15000&&id!==(touch&&touch.id))pts.delete(id);
+ pts.set(e.pointerId,{x:px,y:py,t:performance.now()});
+ if(performance.now()<tapLock)return true;
+ if(state==='spell'&&pts.size===2){bdrag=null;bsel={};const [a,b]=[...pts.values()];pinch={d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),cs:bcam.cs,at:gridAt((a.x+b.x)/2,(a.y+b.y)/2)};return true}
+ if(pinch||(state==='spell'&&pts.size>2))return true;
+ if(state==='play'&&paused){const b=phonePauseBtns();if(inR(b.sound,px,py)){muted=!muted;if(!muted)beep(600,.08,'triangle',.05)}else paused=false;return true}
+ if(state==='play'&&px>W-62&&py<phoneHudH()+8){paused=true;touch=null;return true}   // the pause button, with some room around it
+ if(state==='play'&&touch&&pts.has(touch.id)&&touch.id!==e.pointerId)return true;       // a second finger does not take over steering
+ if(state==='dead'&&inR(endBtns()[1],px,py)){wantShare=true;return true}   // iPhones only open the share sheet at the end of a tap
+ return false}
+function phoneMove(e){
+ const q=pts.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY;q.t=performance.now()}
+ if(pinch){if(pts.size<2||state!=='spell'){pinch=null;return true}
+  const [a,b]=[...pts.values()],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  bcam.cs=Math.max(bcam.min,Math.min(64,pinch.cs*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));bcam.user=bcam.cs>bcam.min+.5;
+  if(!bcam.user){bFit();return true}
+  bcam.ccx=pinch.at.x-(mx-bAreaW()/2)/bcam.cs;bcam.ccy=pinch.at.y-(my-bTop()-bAreaH()/2)/bcam.cs;return true}
+ if(touch&&e.pointerId!==touch.id)return true;
+ return false}
+function phoneUp(e){
+ if(AC&&AC.state!=='running'&&AC.resume)try{AC.resume().catch(()=>{})}catch(x){}   // iPhones start the sound at the end of a tap
+ pts.delete(e.pointerId);
+ if(pinch){if(pts.size<2)pinch=null;bdrag=null;return true}
+ if(touch&&touch.id!==e.pointerId)return true;
+ return false}
+if(TOUCH){
+ addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(touch&&touch.id===e.pointerId)touch=null;bdrag=null;if(pts.size<2)pinch=null});   // the phone took the finger away (a call, a swipe from the edge)
+ cv.addEventListener('click',()=>{if(wantShare){wantShare=false;if(state==='dead')doShare()}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')paused=true;touch=null;pts.clear()}})}
+// ---- small drawing helpers ----
+// wrapped text that stops with "..." and returns the next free line
+function pWrap(text,x,y,maxW,lh,maxLines){
+ const ws=text.split(' ');let line='',n=1;
+ for(let i=0;i<ws.length;i++){const t=line?line+' '+ws[i]:ws[i];
+  if(ctx.measureText(t).width>maxW&&line){if(n>=maxLines){fit1(line+' '+ws.slice(i).join(' '),x,y,maxW);return y+lh}
+   ctx.fillText(line,x,y);y+=lh;n++;line=ws[i]}else line=t}
+ fit1(line,x,y,maxW);return y+lh}
+function pText(sz,bold,col,al){ctx.font=fnt(sz,bold);ctx.fillStyle=col;ctx.textAlign=al||'left';ctx.textBaseline='middle'}
+// what a letter does in the crossword right now: a weapon if it starts a word, a boost if not
+function letterDoes(ch,starts){const L=LETTERS[ch];return starts?L.w+': '+L.wd:L.b+': '+L.bd}
+// ---- top bar ----
+function phoneHudH(){return shortH()?42:58}
+function phonePauseRect(){const s=shortH()?32:40;return {x:W-s-8,y:10+(phoneHudH()-13-s)/2,w:s,h:s}}
+function isNote(f){if(!f.txt||f.dmg)return false;if(f.note===undefined)f.note=f.t>=.75&&(!!f.good||!!f.bad);return f.note}
+function phoneHUD(){
+ const bh=phoneHudH(),one=shortH(),pr=phonePauseRect(),right=pr.x-10,f=Math.min(1,g.xp/g.need);
+ ctx.fillStyle='#4a3018';ctx.fillRect(0,0,W,bh);ctx.fillStyle='#6b4a28';ctx.fillRect(0,bh-3,W,3);
+ ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,9);ctx.fillStyle='#4fd0e0';ctx.fillRect(0,0,W*f,9);ctx.fillStyle='rgba(255,255,255,.4)';ctx.fillRect(0,0,W*f,3);
+ const nextIn=Math.max(0,Math.ceil(g.nextBoss-g.t)),alive=g.enemies.some(e=>e.boss),boss=alive?'BOSS!':'Boss in '+nextIn+'s';
+ const extra='Hints '+g.hints+'   Rerolls '+g.rerolls+(g.perfect?'   Perfect +25%':'');
+ if(one){const y=25;pText(16,true,'#f6efd9');ctx.fillText('Level '+g.level+'   '+fmtT(g.t)+'   Kills '+g.kills,12,y);
+  pText(14,false,'#e8d8b0','center');ctx.fillText(extra,W/2+20,y);pText(15,true,alive?'#ff9a8a':'#f6efd9','right');ctx.fillText('Beaten '+g.bossKills+'   '+boss,right,y)}
+ else{pText(17,true,'#f6efd9');ctx.fillText('Level '+g.level+'   '+fmtT(g.t),10,23);pText(13,false,'#e8d8b0');fit1(extra,10,43,W-150);
+  pText(16,true,alive?'#ff9a8a':'#f6efd9','right');ctx.fillText(boss,right,23);pText(13,false,'#e8d8b0','right');ctx.fillText('Beaten '+g.bossKills+'   Kills '+g.kills,right,43)}
+ tileBox(pr.x,pr.y,pr.w,pr.h,1,null);ctx.fillStyle=INK;ctx.fillRect(pr.x+pr.w/2-6,pr.y+pr.h/2-8,4,16);ctx.fillRect(pr.x+pr.w/2+2,pr.y+pr.h/2-8,4,16);
+ if(state!=='play')return;
+ // news: bosses, pickups, new best. One line each, under the bar
+ let y=bh+8;for(const q of g.fx.filter(isNote).slice(-2)){const a=Math.min(1,q.t*3);ctx.save();ctx.globalAlpha=a*.92;const w=Math.min(W-20,pillW(q.txt,15));pill(q.txt,(W-w)/2,y,{size:15,bg:q.bad?'#fbe0d8':'#fbf6e4',border:q.bad?'#d02020':'#bfae86',fg:q.bad?'#b01818':INK});ctx.restore();y+=30}
+ if(g.t<5){ctx.globalAlpha=Math.min(1,5-g.t);pill('Drag anywhere to move',(W-pillW('Drag anywhere to move',16))/2,H-60,{size:16});ctx.globalAlpha=1}
+ if(touch){const dx=touch.x-touch.sx,dy=touch.y-touch.sy,m=Math.hypot(dx,dy)||1,k=Math.min(40,m)/m;   // the stick, dark enough to see on paper
+  ring(touch.sx,touch.sy,44,'#4a3a20',3,.28);ctx.globalAlpha=.3;ctx.fillStyle='#4a3a20';ctx.beginPath();ctx.arc(touch.sx+dx*k,touch.sy+dy*k,19,0,6.283);ctx.fill();ctx.globalAlpha=1}}
+// ---- pause: sound, your words, your letters, number powers ----
+function phonePauseBtns(){const w=Math.min(170,(W-36)/2),y=H-62;return {sound:{x:W/2-w-6,y,w,h:48},resume:{x:W/2+6,y,w,h:48}}}
+function phonePause(){
+ ctx.fillStyle='rgba(20,14,6,.94)';ctx.fillRect(0,0,W,H);
+ const one=shortH()||W>H,b=phonePauseBtns();chalkTitle('Paused',W/2,26,26);
+ woodBtn(b.sound,muted?'Sound: off':'Sound: on',{size:18});woodBtn(b.resume,'Resume',{hot:true,size:20});
+ const colW=one?W/2-22:W-24,end=b.sound.y-10,big=W>700&&H>700,fs=big?16:one?12:13,lh=big?22:one?15:17;let y=54,x=12;
+ const head=t=>{pText(fs+1,true,GOLD);ctx.fillText(t,x,y);y+=lh+1};
+ const legendH=8*lh+4,leftEnd=one?end:end-legendH;
+ head('Your words  ('+g.nWords+', '+g.nConn+' links, board x'+g.bm.toFixed(2)+')');
+ const uniq=[...new Set(g.sel.map(i=>g.pool[i].ch))],starts=new Set(g.weps.map(w=>w.ch)),ws=g.words.slice().sort((a,b)=>b.length-a.length);
+ const nW=Math.max(1,Math.min(ws.length,Math.max(2,Math.floor((leftEnd-y)/lh)-uniq.length-2)));let left=uniq;
+ pText(fs,false,'#f3ead2');ws.slice(0,nW).forEach(w=>{ensureDef(w);fit1(w+' - '+defOf(w),x,y,colW);y+=lh});y+=4;
+ head('Your letters');
+ const letters=()=>{left=left.filter(c=>{if(y>(x>12?end:leftEnd)-lh/2)return true;const n=g.sel.filter(i=>g.pool[i].ch===c).length;pText(fs,false,LETTERS[c].c);fit1(c+(n>1?' x'+n:'')+'   '+letterDoes(c,starts.has(c)),x,y,colW);y+=lh;return false})};letters();
+ if(one){x=W/2+10;y=54}else y=Math.max(y+4,end-legendH+4);
+ head('Powers on multiples of 10');
+ const it=Object.keys(ABIL).map(d=>d+' '+ABIL[d].s+'  '+ABIL[d].n);pText(fs,false,'#bcd');
+ for(let i=0;i<it.length;i+=2){if(y>end-4)break;fit1(it[i],x,y,colW/2-6);if(it[i+1])fit1(it[i+1],x+colW/2,y,colW/2-4);y+=lh}
+ if(one&&left.length){y+=4;letters()}}   // sideways: letters that did not fit on the left go here
+// ---- level up: three wide cards you can read ----
+function phoneLevelLayout(){
+ if(W>H){const gap=10,cw=Math.min(300,(W-20-2*gap)/3),x0=(W-(3*cw+2*gap))/2,ch=Math.min(190,Math.max(150,H*.48)),y=shortH()?50:90;
+  return {wide:true,cards:[0,1,2].map(i=>({x:x0+i*(cw+gap),y,w:cw,h:ch})),reroll:{x:x0+3*cw+2*gap-150,y:y-44,w:150,h:38},titleX:x0,titleY:y-24,trayTop:y+ch+16}}
+ const w=Math.min(W-20,560),x=(W-w)/2,h=Math.max(92,Math.min(124,(H-230)/4)),y=106;
+ return {wide:false,cards:[0,1,2].map(i=>({x,y:y+i*(h+10),w,h})),reroll:{x:W/2-85,y:52,w:170,h:42},titleY:26,trayTop:y+3*(h+10)+12}}
+function phoneLevel(){
+ const Lv=phoneLevelLayout(),soon=performance.now()<tapLock;
+ ctx.fillStyle='rgba(20,14,6,.86)';ctx.fillRect(0,0,W,H);
+ if(Lv.wide){pText(26,true,'#f4f1e6');ctx.fillText('Level up! Pick a letter',Lv.titleX,Lv.titleY)}else chalkTitle('Level up! Pick a letter',W/2,Lv.titleY,26);
+ woodBtn(Lv.reroll,'Reroll: '+g.rerolls+' left',{dim:g.rerolls<=0,hot:g.rerolls>0,size:17});
+ Lv.cards.forEach((r,i)=>{const c=choices[i];if(!c)return;const L=LETTERS[c.letter],ts=Lv.wide?46:Math.min(64,r.h-28);
+  ctx.save();if(soon)ctx.globalAlpha=.75;paperCard(r.x,r.y,r.w,r.h,{border:L.c,bw:3});
+  tileBox(r.x+12,r.y+(Lv.wide?12:(r.h-ts)/2),ts,ts,1,L.c);tileLetter(c.letter,r.x+12+ts/2,r.y+(Lv.wide?12:(r.h-ts)/2)+ts/2,ts*.68);
+  const tx=r.x+12+ts+12,tw=r.x+r.w-10-tx,fs=r.h>110?15:14,lh=fs+2;
+  pText(19,true,INK);fit1(L.name,tx,r.y+(Lv.wide?35:19),tw);
+  const bx=Lv.wide?r.x+12:tx,bw=Lv.wide?r.w-24:tw;let y=r.y+(Lv.wide?74:40);const room=Math.floor((r.y+r.h-y+lh/2-4)/lh);
+  pText(fs,false,INK);y=pWrap('Starts a word: '+L.wd,bx,y,bw,lh,Math.max(1,room-(Lv.wide?2:1)));
+  pText(fs,false,'#8a4a00');pWrap('Inside a word: '+L.bd,bx,y+(Lv.wide?3:1),bw,lh,Math.max(1,Math.floor((r.y+r.h-4-y)/lh)));
+  ctx.restore()});
+ // your crossword, so you can see where a new letter might fit
+ const used=new Set(Object.values(g.board)),loose=g.pool.map((t,i)=>i).filter(i=>!used.has(i)),top=Lv.trayTop,lsz=24,looseH=loose.length&&!Lv.wide?lsz+24:0,availH=H-12-top-looseH-14;
+ if(!bEmpty(g.board)&&availH>34){pText(13,false,'#d9d2bd','center');fit1('Your crossword   Score '+scoreBoard(g.board),W/2,top,W-16);
+  const bb=bBounds(g.board),cols=bb.x1-bb.x0+1,rows=bb.y1-bb.y0+1,cs=Math.max(7,Math.min(30,(W-24)/cols,availH/rows));
+  drawMini(g.board,W/2-cols*cs/2,top+13,cs,boardFactors(g.board,SCORE_MODE))}
+ if(looseH&&H-10-lsz>top+10){const y=H-10-lsz,per=Math.max(1,Math.floor((W-24)/(lsz+4))),sh=loose.slice(0,per),x0=(W-(sh.length*(lsz+4)-4))/2;
+  pText(12,false,'#bfb59a','center');ctx.fillText('Waiting to be placed',W/2,y-10);
+  sh.forEach((i,n)=>{tileBox(x0+n*(lsz+4),y,lsz,lsz,.6,null);tileLetter(g.pool[i].ch,x0+n*(lsz+4)+lsz/2,y+lsz/2,lsz*.6,.7)})}}
+// ---- build screen ----
+function gridAt(px,py){return {x:(px-bAreaW()/2)/bcam.cs+bcam.ccx,y:(py-bTop()-bAreaH()/2)/bcam.cs+bcam.ccy}}
+function phoneFit(){const bb=bBounds(wb),cols=Math.max(7,bb.x1-bb.x0+1+1.6),rows=Math.max(5,bb.y1-bb.y0+1+1.6);
+ bcam.cs=bcam.min=Math.max(14,Math.min(54,bAreaW()/cols,bAreaH()/rows));bcam.user=false;bcam.ccx=(bb.x0+bb.x1)/2;bcam.ccy=(bb.y0+bb.y1)/2}
+function phoneFitIfNeeded(){if(bcam.user)return;const m=.5*bcam.cs;
+ for(const k in wb){const p=bxy(k),c=bCell(p[0],p[1]);if(c.cx<m||c.cx>bAreaW()-m||c.cy<bTop()+m||c.cy>bTop()+bAreaH()-m){bFit();return}}}
+// the letter under your finger, or the closest one when the tiles are small
+function phonePick(px,py){const c=bPx(px,py);if(wb[bk(c.x,c.y)]!==undefined)return c;
+ let best=c,bd=24;for(const k in wb){const p=bxy(k),q=bCell(p[0],p[1]),d=Math.hypot(q.cx-px,q.cy-py);if(d<bd){bd=d;best={x:p[0],y:p[1]}}}return best}
+// a dragged letter floats above your finger so you can see where it will land
+function dragLift(d){return Math.min(46,Math.max(0,Math.hypot(d.x-d.sx,d.y-d.sy)-10)*1.1)}
+function phoneBuildBtns(){
+ const pw=sideW(),x0=pw?W-pw+10:10,w=pw?pw-20:Math.min(W-20,460),x=pw?x0:(W-w)/2,sw=(w-16)/3,hB=pw&&H<400?44:52,hS=42,yR=H-10-hB,yS=yR-8-hS;
+ return {undo:{x,y:yS,w:sw,h:hS},apart:{x:x+sw+8,y:yS,w:sw,h:hS},hint:{x:x+2*(sw+8),y:yS,w:sw,h:hS},ready:{x,y:yR,w,h:hB}}}
+function phoneBuildUI(P,SB,F){
+ const pw=sideW(),B=phoneBuildBtns(),has0=!bEmpty(P),x=pw?W-pw+12:12,w=pw?pw-24:W-24,end=pw?B.undo.y-8:PH_TOP-6;
+ ctx.fillStyle='#fbf6e4';ctx.strokeStyle='rgba(60,40,10,.3)';ctx.lineWidth=2;
+ if(pw){ctx.fillRect(W-pw,0,pw,H);ctx.beginPath();ctx.moveTo(W-pw,0);ctx.lineTo(W-pw,H);ctx.stroke()}
+ else{ctx.fillRect(0,0,W,PH_TOP);ctx.fillRect(0,H-PH_BOT,W,PH_BOT);ctx.beginPath();ctx.moveTo(0,PH_TOP);ctx.lineTo(W,PH_TOP);ctx.moveTo(0,H-PH_BOT);ctx.lineTo(W,H-PH_BOT);ctx.stroke()}
+ // score now, and the change since before this level-up
+ const now=has0?scoreBoard(P):0,was=g.prevScore||0,dif=now-was;let y=17;
+ pText(18,true,INK);const st='Score '+now;ctx.fillText(st,x,y);const sw=ctx.measureText(st).width;
+ pText(14,true,dif>0?'#2f8a3f':dif<0?'#c03a2a':'rgba(60,45,20,.75)');ctx.fillText('('+(dif>0?'+':'')+dif+')',x+sw+8,y);
+ if(has0){pText(13,false,'rgba(60,45,20,.7)','right');ctx.fillText('Board x'+F.bm.toFixed(2),x+w,y)}
+ y+=23;const lh=18,lines=()=>Math.floor((end-y)/lh+.6);
+ const ik=binfo===null?null:Object.keys(wb).find(k=>wb[k]===binfo);
+ if(msg){pText(15,true,'#8a2a1a');pWrap(msg,x,y,w,lh,Math.max(1,lines()))}
+ else if(ik){   // the letter you tapped: what it does, its multiplier, and its word's meaning
+  const ch=g.pool[binfo].ch,inP=P[ik]!==undefined,wi=SB.R.cw[ik]||[],mine=wi.map(i=>SB.R.words[i]),starts=mine.some(v=>bk(v.cells[0].x,v.cells[0].y)===ik),L=LETTERS[ch];
+  pText(14,true,INK);if(mine.length)fit1(ch+(inP?'  x'+F.f[ik].toFixed(1):'')+'   '+letterDoes(ch,starts),x,y,w);else fit1(ch+'  Starts a word: '+L.wd,x,y,w);y+=lh;
+  if(!mine.length){pText(14,false,'#8a4a00');fit1('Inside a word: '+L.bd,x,y,w);y+=lh}
+  for(const v of mine){if(lines()<1)break;const ok=wordState(v.w)==='ok';if(ok)ensureDef(v.w);pText(13,false,ok?'#4a3a28':'#c03a2a');
+   if(pw)y=pWrap(v.w+(ok?' - '+defOf(v.w):' is not a word'),x,y,w,16,Math.max(1,Math.min(4,lines())));else{fit1(v.w+(ok?' - '+defOf(v.w):' is not a word'),x,y,w);y+=lh}}}
+ else{const ws=SB.R.words.map(v=>({w:v.w,ok:wordState(v.w)==='ok',inP:v.cells.every(c=>P[bk(c.x,c.y)]!==undefined)})).sort((a,b)=>(a.ok-b.ok)||(a.inP-b.inP)||(b.w.length-a.w.length));
+  pText(13,false,'rgba(60,45,20,.8)');y=pWrap(pw?'Drag letters to make words. Green words count. Tap a letter to see what it does.':'Drag letters to make words. Green words count.',x,y,w,16,pw?3:1)+(pw?4:2);
+  let cx=x;ctx.font=fnt(15,true);for(const v of ws){const t=v.w+(v.ok?'':'?'),tw=pillW(t,13);if(cx+tw>x+w&&cx>x){cx=x;y+=26}if(y+12>end+4)break;
+   pill(t,cx,y-10,{size:13,bg:v.inP?'#dff2dc':v.ok?'#ece6d2':'#f8dcd4',border:v.inP?'#4fbf5f':v.ok?'#9a9a9a':'#d84a4a'});cx+=tw+5}}
+ woodBtn(B.undo,'Undo',{size:16,dim:!bhist.length});woodBtn(B.apart,'Take apart',{size:16,dim:bEmpty(wb)});woodBtn(B.hint,'Hint x'+g.hints,{size:16,dim:g.hints<=0});woodBtn(B.ready,'Ready',{hot:has0,size:24})}
+// ---- start ----
+function phoneStartLayout(){
+ const daily=isDaily(),o={daily,N:true},side=shortH(),n=daily?3:4,cw=side?W/2:W;let y=side?6:10;
+ o.side=side;o.cx=side?W/4:W/2;o.cw=cw;o.titleY=y+20;y+=46;
+ const tw=Math.min(200,(cw-28)/2);o.tabs=[{x:o.cx-tw-4,y,w:tw,h:38},{x:o.cx+4,y,w:tw,h:38}];y+=44;
+ if(!side){o.promptY=y+9;y+=24}
+ const ss=side?Math.min(54,H*.16):54;o.slots=[0,1,2].map(i=>({x:o.cx-(3*ss+20)/2+i*(ss+10),y,w:ss,h:ss}));y+=ss+4;
+ o.defY=y+9;y+=22;
+ if(!daily){const dw=Math.min(104,(cw-36)/3);o.diffs=[0,1,2].map(i=>({x:o.cx-(3*dw+16)/2+i*(dw+8),y,w:dw,h:36}));y+=44}
+ o.infoY=y;o.infoH=70;o.ix=Math.max(10,o.cx-300);o.iw=Math.min(cw-20,600);
+ // buttons and letter keys: below, or on the right half when the phone is sideways
+ const bx=side?W/2+6:10,bw=side?W/2-16:W-20,bh=42,cols=n===3?(side?2:3):(bw>=560?4:2),rows=Math.ceil(n/cols),bY=H-10-rows*bh-(rows-1)*8,w1=Math.min(190,(bw-(cols-1)*8)/cols);
+ o.btns=[];for(let i=0;i<n;i++){const r=Math.floor(i/cols),c=i%cols,inR2=Math.min(cols,n-r*cols),x0=bx+(bw-(inR2*w1+(inR2-1)*8))/2;o.btns.push({x:x0+c*(w1+8),y:bY+r*(bh+8),w:w1,h:bh})}
+ o.limit=side?H-8:bY-8;
+ if(!daily){const per=side?7:W>=640?13:9,rk=Math.ceil(26/per),ks=Math.min(W>=640&&!side?52:46,bw/per-5,side?(bY-20)/rk-5:99),top=side?10+(bY-20-rk*(ks+5))/2:bY-12-rk*(ks+5);o.keys=[];
+  for(let i=0;i<26;i++){const r=Math.floor(i/per),c=i%per,k=Math.min(per,26-r*per),x0=bx+(bw-(k*(ks+5)-5))/2;o.keys.push({x:x0+c*(ks+5),y:top+r*(ks+5),w:ks,h:ks})}
+  if(!side)o.limit=top-6}
+ o.showInfo=y+o.infoH<=o.limit+2;
+ o.recY=side&&daily?16:y+(o.showInfo?o.infoH+8:0);o.recH=74;o.rx=side&&daily?bx:o.ix;o.rw=side&&daily?bw:o.iw;o.showRec=o.recY+o.recH<=(side&&daily?bY-8:o.limit);
+ return o}
+function phoneStart(){
+ const S=phoneStartLayout(),daily=S.daily,w=startL.join(''),w3=w.length===3,ok=w3&&wordState(w)==='ok',go=ok&&canHurt(w);
+ chalkTitle('Word Survivors',S.cx,S.titleY,30);
+ [['Free play',0],['Daily #'+dayNum(),1]].forEach(([lab,i])=>{const on=(i===1)===daily;woodBtn(S.tabs[i],lab,{hot:on,dim:!on,size:16})});
+ if(S.promptY){pText(15,false,'#d7e6d5','center');fit1(daily?'Everybody gets the same word today.':'Tap any three letter word to start with.',S.cx,S.promptY,S.cw-20)}
+ S.slots.forEach((r,i)=>{const ch=startL[i];
+  if(ch){tileBox(r.x,r.y,r.w,r.h,1,w3?(ok?'#4fbf5f':'#d84a4a'):null);tileLetter(ch,r.x+r.w/2,r.y+r.h/2,r.w*.64)}
+  else{ctx.save();ctx.strokeStyle='#ffffff66';ctx.setLineDash([6,5]);ctx.lineWidth=2;rr(r.x,r.y,r.w,r.h,9);ctx.stroke();ctx.restore()}});
+ let line='',col='#d7e6d5';
+ if(w3&&!ok){line='"'+w+'" is not a word we know';col='#ff9a8a'}else if(w3&&!go){line='Needs a consonant (vowels are not weapons)';col=GOLD}
+ else if(ok){ensureDef(w);line=w.toLowerCase()+' - '+defOf(w)}else if(msg){line=msg;col='#ffb0a0'}else if(S.side)line=daily?'Everybody gets the same word today.':'Tap any three letter word to start with.';
+ pText(13,false,col,'center');fit1(line,S.cx,S.defY,S.cw-28);
+ if(S.diffs)S.diffs.forEach((r,i)=>woodBtn(r,DIFFS[i].n,{hot:diff===i,dim:diff!==i,size:16}));
+ if(startL.length&&S.showInfo){paperCard(S.ix,S.infoY,S.iw,S.infoH,{fill:'#f6ecc0',border:'#d8c27a'});
+  startL.forEach((c,i)=>{const y=S.infoY+6+i*21;tileBox(S.ix+8,y,18,18,1,null);tileLetter(c,S.ix+17,y+9,12);pText(13,false,INK);fit1(letterDoes(c,i===0),S.ix+34,y+10,S.iw-44)})}
+ if(S.showRec){paperCard(S.rx,S.recY,S.rw,S.recH,{lines:20,margin:10});const DD=LS.daily&&LS.daily.date===dayKey()?LS.daily:null,b2=LS.bestRun,x=S.rx+18,mw=S.rw-28;
+  pText(14,true,INK);fit1(daily?(DD&&DD.best?'Today\'s best: '+fmtT(DD.best.t)+', score '+DD.best.score+' (tries: '+DD.plays+')':'You have not played today\'s challenge yet.'):b2?'Your bests to beat':'Your records will show up here.',x,S.recY+19,mw);
+  pText(13,false,INK);if(b2){fit1('Best run '+fmtT(b2.t)+' | '+b2.bosses+' bosses | level '+b2.level,x,S.recY+40,mw);
+   if(LS.bestWord)fit1('Best word '+LS.bestWord.w+' = '+LS.bestWord.score,x,S.recY+60,mw)}}
+ if(S.keys)S.keys.forEach((r,i)=>{tileBox(r.x,r.y,r.w,r.h,1,null);tileLetter(ALPHA[i],r.x+r.w/2,r.y+r.h/2,r.w*.6)});
+ const names=startNames();S.btns.forEach((r,i)=>woodBtn(r,names[i],{hot:names[i]==='Start'&&(daily||go),size:18,dim:names[i]==='Undo'&&!startL.length}))}
+// ---- end, records, how to play ----
+function phoneTable(rows,top,bottom,cols,maxRh){   // rows that always fit between top and bottom
+ const cw=Math.min(W-16,680),cx=(W-cw)/2,rh=Math.min(maxRh,(bottom-top-8)/rows.length),fs=Math.max(11,Math.min(15,rh*.56));
+ paperCard(cx,top,cw,rows.length*rh+8,{margin:8});
+ const xs=cols.map(c=>cx+14+c*(cw-20));
+ rows.forEach((r,i)=>{const y=top+4+i*rh+rh/2;if(i){ctx.strokeStyle='#cfe0f0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx+8,y-rh/2);ctx.lineTo(cx+cw-8,y-rh/2);ctx.stroke()}
+  r.c.forEach((t,j)=>{pText(j===1?fs+1:fs,j===1&&!r.head,r.head?'#8a7a5a':j===1?(r.up?'#b8860b':INK):j===0?'#6b5a3a':'#8a7a5a');fit1(String(t),xs[j],y,(xs[j+1]||cx+cw-4)-xs[j]-6)})});
+ return top+rows.length*rh+8}
+function phoneEnd(){
+ const eb=endBtns(),one=shortH();ctx.fillStyle='rgba(20,14,6,.88)';ctx.fillRect(0,0,W,H);
+ chalkTitle('Your word fell apart',W/2,one?22:30,one?24:28);
+ const sent=g.logSaved&&performance.now()-g.logSaved<4000,copied=g.shared&&performance.now()-g.shared<2600;
+ pText(14,copied||sent,copied||sent?GOLD:'#d9d2bd','center');
+ fit1(copied?'Copied! Paste it to share.':sent?'Playtest log sent. Thanks!':(isDaily()?'Daily #'+dayNum()+'   |   ':'')+'Your last words: '+(g.words.join(' + ')||'none'),W/2,one?46:60,W-20);
+ const rows=[{head:1,c:['','This run','Best before']}].concat(endRows().map(r=>({c:[r[0],String(r[1])+(r[3]?' \u25b2':''),r[2]],up:r[3]})));
+ phoneTable(rows,one?58:78,eb[0].y-10,[0,.37,.71],34);
+ ['Play again','Share result','All records','Save log'].forEach((l,i)=>woodBtn(eb[i],l,{hot:i===0,size:17}))}
+function phoneStats(){
+ const one=shortH();chalkTitle('Your records',W/2,one?24:32,one?24:28);
+ phoneTable(statRows().map(r=>({c:r})),one?46:64,H-66,[0,.4],38);
+ woodBtn({x:W/2-80,y:H-58,w:160,h:46},'Back',{hot:true,size:18})}
+function phoneHowBtns(){const w=Math.min(130,(W-40)/3),y=H-58;return {prev:{x:W/2-w*1.5-8,y,w,h:46},skip:{x:W/2-w/2,y,w,h:46},next:{x:W/2+w/2+8,y,w,h:46}}}
+function phoneHowto(){
+ const one=shortH(),pg=HOWTO[howPage],hb=phoneHowBtns(),cw=Math.min(W-16,one?780:620),cx=(W-cw)/2,top=one?46:66,bottom=hb.prev.y-(one?8:26);
+ chalkTitle(pg.t,W/2,one?24:34,one?24:28);
+ const chars=pg.grid||[pg.demo.join('')],nc=Math.max(...chars.map(r=>r.length)),dw=one?190:cw-40,ts=Math.min(one?40:H<500?30:44,dw/nc-4),gh=chars.length*(ts+4),tx=one?cx+dw+24:cx+22,tw=one?cw-dw-38:cw-40;
+ // the card is as tall as its text needs
+ let fs=18,lh,n;const count=()=>{ctx.font=fnt(fs);n=0;pg.l.forEach(ln=>{let line='';n++;ln.split(' ').forEach(wd=>{const t2=line?line+' '+wd:wd;if(ctx.measureText(t2).width>tw&&line){n++;line=wd}else line=t2})});lh=fs*1.25;return n*lh+pg.l.length*6};
+ let need=count();const room=bottom-top-24-(one?0:gh+12);while(need>room&&fs>12){fs--;need=count()}
+ const hh=one?bottom-top:Math.min(bottom-top,gh+need+36);paperCard(cx,top,cw,hh,{lines:26,margin:10});
+ const gx=one?cx+16+(dw-nc*(ts+4))/2:(W-nc*(ts+4))/2,gy=one?top+(hh-gh)/2:top+16;
+ (pg.hl||[]).forEach(h=>{ctx.save();ctx.fillStyle='rgba(255,211,74,.55)';ctx.strokeStyle=GOLD;ctx.lineWidth=2;rr(gx+h[0]*(ts+4)-4,gy+h[1]*(ts+4)-4,ts+8,ts+8,10);ctx.fill();ctx.stroke();ctx.restore()});
+ chars.forEach((r,li)=>[...r].forEach((c,k)=>{if(c==='.')return;tileBox(gx+k*(ts+4),gy+li*(ts+4),ts,ts,1,null);tileLetter(c,gx+k*(ts+4)+ts/2,gy+li*(ts+4)+ts/2,ts*.6)}));
+ let y=one?top+(hh-need)/2+lh/2:gy+gh+12+lh/2;pText(fs,false,INK);pg.l.forEach(ln=>{pText(fs,false,INK);y=pWrap(ln,tx,y,tw,lh,20)+6});
+ woodBtn(hb.prev,'Back',{dim:howPage===0,size:18});woodBtn(hb.next,howPage===HOWTO.length-1?'Play!':'Next',{hot:true,size:18});woodBtn(hb.skip,'Skip',{size:18});
+ if(!one){pText(14,false,'#b9cdb8','center');ctx.fillText((howPage+1)+' / '+HOWTO.length,W/2,hb.prev.y-13)}}
 reset();
 try{if(!localStorage.getItem('wordsurv_seen')){howBack='start';state='howto'}}catch(e){}
 if(document.fonts&&document.fonts.load){document.fonts.load('20px "Patrick Hand"').catch(()=>{})}
 let last=performance.now();
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(state==='play'&&!paused)update(dt);draw();requestAnimationFrame(loop)}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(TOUCH)phoneFrame(dt);if(state==='play'&&!paused)update(dt);draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>
 
