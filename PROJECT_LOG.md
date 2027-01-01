@@ -235,3 +235,5 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 ## 2027-01-01 Drag fix (build 2027-01-01c)
 - Report: in the Claude app's in-app browser, every drag paused the game. Cause: the game paused whenever the window lost focus, and an in-app browser can report that on each touch. Phones no longer pause on that; switching apps or tabs still pauses.
 - Also: browser bars moving no longer drop the steering, a drag on the pause screen resumes and steers at once, and the page blocks scrolling and sheet gestures during play.
+- Orbit (O) circles farther out: 1.9 tiles from the middle of its word (was about 1.3), +0.05 per level as before. The path now keeps the same distance all the way round (straight sides, round ends); the old oval came within a third of a tile of the first and last letters of long words. The orb moves at about the same speed.
+- Letter lab, O alone: about x2 the health destroyed at levels 1, 8 and 15 (it was x0.8 of target), because the orb now passes where numbers are. CAL not changed.

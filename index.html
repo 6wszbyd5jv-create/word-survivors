@@ -769,6 +769,12 @@ function confirmStart(){
  g.pool=startL.map(ch=>({ch,lvl:1}));g.board={'0,0':0,'1,0':1,'2,0':2};g.starter=false;
  recompute(true);g.hp=s.maxHp;g.heroDef=w;msg='';state='play';recordWord();if(TLOG){TLOG.starter=w;tlogBuild('start')}
  for(let i=0;i<7;i++)spawnEnemy(200+Math.random()*160)}
+// Orbit's path: the point q along a loop that stays D away from a word of length wl (measured from its middle, along its direction)
+function orbitAt(q,wl,D){const h=wl/2,c=3.1416*D;
+ if(q<wl)return {x:-h+q,y:-D};q-=wl;
+ if(q<c){const a=q/D;return {x:h+Math.sin(a)*D,y:-Math.cos(a)*D}}q-=c;
+ if(q<wl)return {x:h-q,y:D};q-=wl;
+ const a=q/D;return {x:-h-Math.sin(a)*D,y:Math.cos(a)*D}}
 // ---------- distances to the crossword (every letter is part of your body) ----------
 function nearLetterXY(x,y){let m=1e9,bx=g.x,by=g.y;for(const l of g.lets){const px=g.x+l.dx,py=g.y+l.dy,d=Math.hypot(px-x,py-y);if(d<m){m=d;bx=px;by=py}}return {x:bx,y:by}}
 function nearLetterDist(x,y){let m=1e9;for(const l of g.lets){const d=Math.hypot(g.x+l.dx-x,g.y+l.dy-y);if(d<m)m=d}return m}
@@ -842,8 +848,10 @@ function update(dt){
    else if(l.ch==='N'){const R=CELL*2.2*rm*(1+B.wide);l.nr=R;for(const e of g.enemies)if(Math.hypot(e.x-lx,e.y-ly)<R)hurtEnemy(e,4*l.f*s.dmg*l.pw*dt,B,1)}
    else if(l.ch==='O'){const n=1+Math.floor(B.multi);l.orbs=[];   // Orbit: orbs go around the whole word on an oval
     const wx=l.bx-l.ax,wy=l.by-l.ay,wl=Math.hypot(wx,wy),ux=wl?wx/wl:1,uy=wl?wy/wl:0,ocx=g.x+(l.ax+l.bx)/2,ocy=g.y+(l.ay+l.by)/2;
-    const RA=(wl/2+CELL*(1.25+.05*Math.min(14,g.level-1)))*rm,RB=CELL*(1.3+.05*Math.min(14,g.level-1))*rm,spin=1.2*CELL*1.6/Math.max(CELL*1.6,(RA+RB)/2);   // long words get a longer oval; orbs keep about the same speed
-    for(let i=0;i<n;i++){const a=g.orbA*spin+l.ph+i*6.283/n,ca=Math.cos(a)*RA,sa=Math.sin(a)*RB,ox=ocx+ca*ux-sa*uy,oy=ocy+ca*uy+sa*ux;l.orbs.push({x:ox,y:oy});
+    // the path keeps the same distance from the word all the way round: straight along its sides, half circles at its ends
+    const D=CELL*(1.9+.05*Math.min(14,g.level-1))*rm,P=2*wl+6.283*D,spin=1.2*CELL*1.6/Math.max(CELL*1.6,P/6.283);   // a longer path takes longer to go round: the orbs keep about the same speed
+    l.orbD=D;
+    for(let i=0;i<n;i++){const o=orbitAt((((g.orbA*spin+l.ph)/6.283+i/n)%1)*P,wl,D),ox=ocx+o.x*ux-o.y*uy,oy=ocy+o.x*uy+o.y*ux;l.orbs.push({x:ox,y:oy});
      for(const e of g.enemies)if(e.hp>0&&(e.oh||0)<=0&&Math.hypot(e.x-ox,e.y-oy)<er(e)+11*(1+B.wide)){hurtEnemy(e,wd(2,l),B);e.oh=.4}}}
    else if(l.ch==='U'){l.ua+=dt*.9;const R=150*rm,ux=lx+Math.cos(l.ua)*R,uy=ly+Math.sin(l.ua*1.3)*R*.7;l.ux=ux;l.uy=uy;   // UFO: flies around, zaps below
     l.t1-=spd;if(l.t1<=0){const e=nearestTo(ux,uy,70*(1+B.wide));if(e){hurtEnemy(e,wd(1.6,l),B);g.fx.push({x:e.x,y:e.y,t:.15,bolt:1,fx:ux,fy:uy});l.t1=.5}else l.t1=.1}}
@@ -1500,8 +1508,9 @@ function phoneFrame(dt){
  const z=phoneZoom();VZ+=(z-VZ)*Math.min(1,dt*4);if(Math.abs(z-VZ)<.002)VZ=z}
 // zoom so the whole crossword fits with open space on every side, so you can see numbers coming
 function phoneZoom(){
- let hw=17;for(const l of g.lets)hw=Math.max(hw,Math.abs(l.dx)+17);
- const aw=W/2,ah=(H-phoneHudH())/2,room=150;
+ let hw=17,room=150;for(const l of g.lets)hw=Math.max(hw,Math.abs(l.dx)+17);
+ for(const w of g.weps)if(w.orbD)room=Math.max(room,w.orbD+10);   // keep Orbit's path on the screen
+ const aw=W/2,ah=(H-phoneHudH())/2;
  return Math.max(.36,Math.min(1,W/570,2*ah/470,aw/(hw+room),ah/(g.boardHalfH+room)))}
 // ---- fingers ----
 const pts=new Map();let pinch=null,tapLock=0,wantShare=false,binfo=null;
