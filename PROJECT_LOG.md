@@ -224,7 +224,7 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Flame: main had x1.0 at level 1 falling to x0.75 at level 8; boss-test had x1.25 falling to x1.0. Merged as x1.2 falling to x0.85. Lab: F level 1 x1.12-1.69, level 8 x0.67-1.06.
 - After the merge (with main's new long-word curve), boss test: ZEST SHUN ME level 6 bosses 1-5 take 5-38s; HOMEOPATHIES board level 20 bosses 6-11 take 4-24s. Normal pressure test (10 min): median would-die 3:33.
 
-## 2027-01-01 Phone layout (branch phone-layout)
+## 2027-01-01 Phone layout (build 2027-01-01b)
 - Phones and tablets get their own layout (TOUCH in index.html; code in the PHONE LAYOUT part). On a computer nothing changes: 26 screens at 3 window sizes came out pixel-identical before and after.
 - See it on a computer: open tools/phone.html (phone-sized frames that can also play by themselves), or add ?touch to the address (add ?debug too, so the run is not logged).
 - Play field: VZ zooms out so the whole crossword fits with 150 units of open space on every side (never below x0.36). Numbers and bosses spawn just outside what you see, as on a computer. Small marks get a minimum size. Notes (boss, pickups, new best) show under the top bar. The small crossword note and word meanings moved to the pause screen.
