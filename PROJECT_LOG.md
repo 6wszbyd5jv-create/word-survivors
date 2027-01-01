@@ -232,8 +232,11 @@ Bullet-heaven where the hero is a word and enemies are numbers.
 - Build screen: letter info has its own strip (upright) or side panel (sideways). New: Undo button, two-finger zoom, the closest letter is picked when tiles are small, a dragged letter floats above your finger.
 - Also: sound on/off in pause, Share works at the end of a tap (iPhones refuse it earlier), a canceled touch stops steering, the canvas follows Safari's bars and turning the phone, no glow on numbers (slow on phones).
 
-## 2027-01-01 Drag fix (build 2027-01-01c)
+## 2027-01-01 Drag fix, wider Orbit, faster guns (build 2027-01-01c)
 - Report: in the Claude app's in-app browser, every drag paused the game. Cause: the game paused whenever the window lost focus, and an in-app browser can report that on each touch. Phones no longer pause on that; switching apps or tabs still pauses.
 - Also: browser bars moving no longer drop the steering, a drag on the pause screen resumes and steers at once, and the page blocks scrolling and sheet gestures during play.
 - Orbit (O) circles farther out: 1.9 tiles from the middle of its word (was about 1.3), +0.05 per level as before. The path now keeps the same distance all the way round (straight sides, round ends); the old oval came within a third of a tile of the first and last letters of long words. The orb moves at about the same speed.
 - Letter lab, O alone: about x2 the health destroyed at levels 1, 8 and 15 (it was x0.8 of target), because the orb now passes where numbers are. CAL not changed.
+- Guns spin faster when you turn around: a half turn takes about 0.23s (was 1.17s). Two causes: the barrel was capped at 5 radians a second, and guns that shoot the way you move only looked for a new target every 0.6s. Now a turn of more than about 50 degrees makes them look at once and spin at up to 16 for half a second (SPIN_FAST, TURN_MIN, TURN_TIME). Normal turning is 5.8 (SPIN). The glide along the word is unchanged.
+- tools/smooth.js now counts many turns over 20 degrees per frame. That is on purpose: its bot turns around all the time and it runs at 20 frames a second. At 60 frames a second there are none, and guns very rarely flick between two numbers (under once a minute per gun).
+- Letter lab, level 8: F J K L P destroy about 15 to 65% more health because they line up sooner; A and S about the same. Pressure test on Normal, 3 starters: would die at 3:39 (was 3:17). CAL not changed.
